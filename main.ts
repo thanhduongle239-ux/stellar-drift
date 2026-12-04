@@ -65,6 +65,11 @@ async function fallbackDossier(): Promise<Record<string, unknown>> {
 async function main(): Promise<void> {
   const gameDir = path.join(root, 'game');
   const shotsDir = path.join(root, 'screenshots');
+  // Pre-flight: the gate requires game/index.html as a regular file.
+  // Fail fast with a clear message instead of a cryptic copy error.
+  if (!existsSync(path.join(gameDir, 'index.html'))) {
+    throw new Error('game/index.html is missing — the entry is incomplete');
+  }
   await mkdir(outDir, { recursive: true });
   await copyDir(gameDir, path.join(outDir, 'game'));
   if (existsSync(shotsDir)) await copyDir(shotsDir, path.join(outDir, 'screenshots'));
