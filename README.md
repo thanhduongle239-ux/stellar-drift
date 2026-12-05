@@ -1,78 +1,60 @@
-[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/thanhduongle239-ux/stellar-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/thanhduongle239-ux/stellar-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-
 # Starfall Frontier — Chart the Veil Sector
 
-A complete, original 2D space exploration game for the Make.fun
-"Make the best space exploration game" competition. It runs offline in a
-desktop browser from its own static files: no network, no libraries, no
-assets — every star, planet, ship and sound is drawn or synthesised by
-`game/index.html`.
+[![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-7c5cff)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![space exploration game](https://img.shields.io/badge/game-space%20exploration-2dd4ff)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![playable in browser](https://img.shields.io/badge/play-desktop%20Chrome-4de3c2)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
 
-## The game
+A complete space exploration game for the [make.fun bounty “Make the best space exploration game”](https://make.fun/bounty/best-space-exploration-game-20261204-1200) ($175, 50 paid places). You are the survey pilot of the **SS Meridian**, alone in the uncharted Veil Sector. Chart seven worlds, recover three ancient relics, and mind your fuel — every burn is a decision.
 
-You are the surveyor of the skiff *Lanternlight*, alone in a sector no
-chart has ever finished. Fly a 3400×2400 star map, scan seven original
-planets, mine asteroids for ore, salvage derelict wrecks, dodge comets
-and void drones, and trade at frontier stations.
+## How to play
 
-**Win:** survey all 7 planets, deliver 100 ore to Meridian Gate, and dock
-there — all before the 10-minute expedition window closes.
-
-**Lose:** hull reaches 0%, the timer runs out, or you drift out of fuel
-far from any station for 6 seconds.
-
-Fuel is the real decision: thrust burns it, stations sell it, and ore
-(3 credits each) pays for it. Repairs cost 2 credits per 1% hull.
-Surveys pay chart bonuses; drones drop 15 credits of salvage.
-
-## Controls
+Open `game/index.html` in desktop Chrome (or serve `game/` with any static server). No network, no build step.
 
 | Key | Action |
 | --- | --- |
-| W / ↑ | Thrust (burns fuel) |
-| A / D or ← / → | Steer |
-| S / ↓ | Brake |
-| E | Scan a planet in range |
-| M | Mine a nearby asteroid (+8 ore) |
-| Space | Fire bolts at void drones |
-| F | Dock / undock at a station |
-| P | Pause |
-| H | Help |
-| R | Restart |
-| Enter / click | Launch / play again |
+| **W** | Thrust (burns fuel — drift is free) |
+| **A / D** | Steer |
+| **S** | Brake |
+| **Space** | Mining laser (hold near an asteroid) |
+| **E** | Deep scan / dock at Helios Gate |
+| **Click** | Set a waypoint · **T** autopilot to it |
+| **P** | Pause · **M** mute |
 
-The HUD shows fuel, hull, credits, ore carried, survey progress, ore
-delivered, score and the mission clock. The sector map (top right)
-tracks planets, stations, wrecks, drones and your ship. The ship's log
-(bottom left) records everything found.
+## The game
 
-## How to run
+- **Chart the sector** — scan 7 distinct worlds (ocean, volcanic, jungle, desert, gas giant, ice, dark), each with its own palette, surface detail and story.
+- **Fuel is a decision** — thrust costs fuel; running dry far from home means a costly rescue tow. Plan routes, or upgrade your tanks.
+- **Mine and salvage** — titanium and xenocrystals from the belts, credits and data from three derelict ships.
+- **Relics change the run** — three ancient relics hide in the dark; finding one pays survey data and marks the sector map.
+- **Helios Gate station** — sell cargo, refuel, repair, and buy 5 upgrades (engine, shield, scanner, laser, fuel tank), 3 levels each.
+- **Win** — chart all 7 planets and recover all 3 relics to complete the sector chart.
+- **Feel** — thrust flame and exhaust trail, drift physics, an expanding scan ring that answers, discovery toasts, a mission log, a live sector map, and synthesized WebAudio sounds (no audio files).
 
-```sh
-# Play it (any static server; e.g. from the repo root):
-node serve.ts            # if present, serves game/ on http://localhost:8080
-# or:
-python3 -m http.server --directory game 8080
+## Layout
+
+```
+game/
+  index.html        the page: canvas + HUD, station, title and victory screens
+  src/
+    config.js       balance + the seven worlds + upgrades
+    random.js       seeded randomness (the sector is the same every run)
+    world.js        builds the sector: planets, belts, derelicts, relics
+    ship.js         thrust, drift, fuel, hull
+    scan.js         the deep scan and every discovery
+    render.js       nebula, planets, ship, scan ring, particles, minimap
+    hud.js          resources, mission log, planet cards, station shop
+    input.js        keyboard, mouse waypoints, autopilot
+    audio.js        WebAudio synth sounds
+    shots.js        staged states for real screenshots (?shot=cover|scan|mine|station|victory)
+    main.js         the game loop: mining, docking, collisions, winning
+main.ts             hands the game in (copies game/ + screenshots/, writes dossier.json)
+screenshots/       4 real renders of the game's own code
 ```
 
-Then open `http://localhost:8080` in desktop Chrome and click to launch.
+## Screenshots
 
-## Hand in
+`01-cover.jpg` — the Meridian diving toward the ringed giant Zephyra · `02-scan.jpg` — the deep scan charting Thalassa · `03-mine.jpg` — laser mining a crystal asteroid · `04-station.jpg` — docked at Helios Gate, trading and upgrading.
 
-`main.ts` (Node 22, standard library only) copies `game/` and
-`screenshots/` into the output directory and writes `dossier.json` via
-`vendor/makefun-game.ts`:
+## License
 
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-```
-
-## Files
-
-- `game/index.html` — the whole game: world, physics, trading, HUD,
-  minimap, log, title/help/pause/win/lose screens, WebAudio bleeps.
-- `main.ts` — the Make.fun entrypoint.
-- `vendor/makefun-game.ts` — the kit's dossier library, unchanged.
-- `screenshots/` — renders of the game's own code.
+MIT — see [LICENSE](LICENSE).
