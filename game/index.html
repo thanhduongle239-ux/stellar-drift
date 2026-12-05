@@ -1,1209 +1,1650 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STELLAR DRIFT — Deep Space Expedition</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall Frontier — Chart the Veil Sector</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#04060f; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:#dfe9ff; }
-  #game { position:fixed; inset:0; display:block; background:#04060f; }
-  .panel { background:rgba(8,16,38,.78); border:1px solid rgba(94,234,255,.28); border-radius:10px; backdrop-filter:blur(4px); box-shadow:0 4px 24px rgba(0,0,0,.45); }
-  /* ---------- top resource bar ---------- */
-  #topbar { position:fixed; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:10px; align-items:center; padding:7px 12px; z-index:10; white-space:nowrap; }
-  #topbar .res { display:flex; align-items:center; gap:4px; font-size:12px; }
-  #topbar .res b { font-size:14px; color:#fff; font-variant-numeric:tabular-nums; }
-  #topbar .ico { font-size:14px; }
-  .bar { width:68px; height:9px; border-radius:5px; background:rgba(255,255,255,.12); overflow:hidden; }
-  .bar > i { display:block; height:100%; border-radius:5px; transition:width .2s; }
-  #hullfill { background:linear-gradient(90deg,#ff5d73,#ffb84d); }
-  #fuelfill { background:linear-gradient(90deg,#37e0a0,#5eeaff); }
-  #topbar .lbl { font-size:10px; letter-spacing:.14em; color:#8fb3d9; text-transform:uppercase; }
-  /* ---------- objective ---------- */
-  #objective { position:fixed; top:64px; left:50%; transform:translateX(-50%); padding:6px 16px; font-size:13px; z-index:10; letter-spacing:.04em; }
-  #objective b { color:#7ef0ff; }
-  /* ---------- mission log ---------- */
-  #logwrap { position:fixed; top:12px; right:12px; width:300px; max-height:46vh; z-index:10; padding:10px 12px; display:flex; flex-direction:column; }
-  #logwrap h3 { font-size:11px; letter-spacing:.18em; color:#7ef0ff; text-transform:uppercase; margin-bottom:6px; }
-  #log { overflow-y:auto; font-size:12.5px; line-height:1.5; scrollbar-width:thin; }
-  #log div { padding:2px 0; border-bottom:1px dashed rgba(126,240,255,.12); }
-  #log .lt { color:#6f8fb5; font-variant-numeric:tabular-nums; margin-right:6px; }
-  #log .good { color:#8dffb0; } #log .warn { color:#ffc46b; } #log .info { color:#dfe9ff; }
-  /* ---------- minimap ---------- */
-  #mapwrap { position:fixed; right:12px; bottom:12px; z-index:10; padding:8px; }
-  #mapwrap h3 { font-size:10px; letter-spacing:.18em; color:#7ef0ff; text-transform:uppercase; margin-bottom:4px; text-align:center; }
-  #minimap { display:block; border-radius:6px; background:#050a18; }
-  /* ---------- controls hint ---------- */
-  #hint { position:fixed; left:12px; bottom:12px; z-index:10; padding:10px 14px; font-size:12px; line-height:1.7; color:#a9c3e2; }
-  #hint b { color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:4px; padding:0 5px; font-size:11px; }
-  /* ---------- center prompt / toast ---------- */
-  #prompt { position:fixed; left:50%; bottom:18%; transform:translateX(-50%); padding:10px 22px; font-size:16px; z-index:11; display:none; border-color:rgba(255,196,107,.55); }
-  #prompt b { color:#ffc46b; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); border-radius:4px; padding:1px 7px; }
-  #toast { position:fixed; left:50%; top:110px; transform:translateX(-50%); padding:8px 20px; font-size:15px; font-weight:600; z-index:12; display:none; pointer-events:none; }
-  /* ---------- planet info card ---------- */
-  #planetcard { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); z-index:10; padding:12px 18px; display:none; min-width:340px; text-align:center; }
-  #planetcard h2 { font-size:19px; letter-spacing:.06em; }
-  #planetcard .ptype { color:#7ef0ff; font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
-  #planetcard p { font-size:13px; color:#b9cdea; margin-top:5px; line-height:1.5; }
-  #scanbar { height:8px; border-radius:4px; background:rgba(255,255,255,.14); margin-top:9px; overflow:hidden; }
-  #scanbar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#5eeaff,#8dffb0); }
-  /* ---------- overlays ---------- */
-  .overlay { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(4,10,28,.55), rgba(2,4,12,.88)); }
-  .overlay .card { max-width:640px; width:92%; padding:34px 40px; text-align:center; }
-  .overlay h1 { font-size:44px; letter-spacing:.12em; background:linear-gradient(90deg,#5eeaff,#b78bff,#ff9ecf); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .overlay h2 { font-size:26px; letter-spacing:.08em; margin-bottom:10px; }
-  .overlay .sub { color:#7ef0ff; letter-spacing:.3em; font-size:12px; text-transform:uppercase; margin:6px 0 18px; }
-  .overlay p { color:#b9cdea; line-height:1.65; font-size:14.5px; margin-bottom:12px; }
-  .overlay .controls { text-align:left; display:inline-block; margin:10px auto 18px; font-size:13.5px; line-height:2; color:#a9c3e2; }
-  .overlay .controls b { color:#fff; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); border-radius:4px; padding:1px 7px; }
-  .btn { display:inline-block; cursor:pointer; border:1px solid rgba(126,240,255,.6); background:linear-gradient(180deg, rgba(94,234,255,.22), rgba(94,234,255,.08)); color:#eafcff; font-size:16px; font-weight:700; letter-spacing:.08em; padding:12px 34px; border-radius:9px; margin-top:8px; }
-  .btn:hover { background:linear-gradient(180deg, rgba(94,234,255,.38), rgba(94,234,255,.16)); }
-  .btn:disabled { opacity:.4; cursor:not-allowed; }
-  .btn.amber { border-color:rgba(255,196,107,.6); background:linear-gradient(180deg, rgba(255,196,107,.22), rgba(255,196,107,.08)); }
-  .btn.small { font-size:13px; padding:8px 18px; margin:4px 3px; }
-  /* station shop */
-  .shop { text-align:left; margin:14px 0; }
-  .shop .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid rgba(126,240,255,.14); font-size:14px; }
-  .shop .row .nm { color:#eafcff; } .shop .row .ds { color:#8fb3d9; font-size:12px; }
-  .shop .lvl { color:#ffc46b; font-size:12px; }
-  .statgrid { display:flex; gap:22px; justify-content:center; margin:14px 0; flex-wrap:wrap; }
-  .statgrid .st { font-size:13px; color:#8fb3d9; } .statgrid .st b { display:block; font-size:24px; color:#fff; }
-  .hidden { display:none !important; }
-  #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; background:radial-gradient(ellipse at center, transparent 58%, rgba(2,4,12,.55) 100%); }
-  #dmgflash { position:fixed; inset:0; pointer-events:none; z-index:6; background:radial-gradient(ellipse at center, transparent 55%, rgba(255,40,60,.35) 100%); opacity:0; transition:opacity .12s; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #05070f; }
+  body {
+    font-family: "Segoe UI", Verdana, Geneva, sans-serif;
+    color: #dfe8ff; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 960px; max-width: 96vw; display: flex; align-items: center;
+    justify-content: space-between; padding: 12px 4px 8px;
+  }
+  header h1 {
+    margin: 0; font-size: 22px; letter-spacing: 2px; color: #ffd479;
+    text-transform: uppercase; font-weight: 700;
+  }
+  header h1 span { color: #7fd4ff; }
+  header p { margin: 2px 0 0; font-size: 12px; color: #8fa3c8; letter-spacing: 1px; }
+  .buttons { display: flex; gap: 8px; }
+  button {
+    background: #16223e; color: #dfe8ff; border: 1px solid #3a5a8c;
+    border-radius: 6px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { background: #22345c; border-color: #7fd4ff; }
+  #wrap {
+    width: 960px; max-width: 96vw; border: 1px solid #2a3d63; border-radius: 10px;
+    overflow: hidden; box-shadow: 0 0 40px rgba(80, 140, 255, 0.18);
+    background: #070b18;
+  }
+  canvas { display: block; width: 100%; height: auto; background: #04060d; }
+  footer {
+    width: 960px; max-width: 96vw; padding: 10px 4px 18px;
+    font-size: 12.5px; line-height: 1.7; color: #9fb0d0;
+  }
+  footer b { color: #ffd479; }
+  footer .key {
+    display: inline-block; background: #16223e; border: 1px solid #3a5a8c;
+    border-radius: 4px; padding: 0 6px; margin: 0 1px; color: #eaf2ff;
+    font-family: Consolas, monospace; font-size: 12px;
+  }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="vignette"></div><div id="dmgflash"></div>
-
-<div id="topbar" class="panel">
-  <div class="res"><span class="lbl">Hull</span><div class="bar"><i id="hullfill" style="width:100%"></i></div><b id="hulltxt">100</b></div>
-  <div class="res"><span class="lbl">Fuel</span><div class="bar"><i id="fuelfill" style="width:100%"></i></div><b id="fueltxt">100</b></div>
-  <div class="res"><span class="ico">🪙</span><b id="credits">0</b><span class="lbl">cr</span></div>
-  <div class="res"><span class="ico">⛏️</span><b id="ore">0</b><span class="lbl">ore</span></div>
-  <div class="res"><span class="ico">💎</span><b id="crystals">0</b><span class="lbl">xtal</span></div>
-  <div class="res"><span class="ico">📡</span><b id="data">0</b><span class="lbl">data</span></div>
-</div>
-<div id="objective" class="panel">🛰️ CHART THE SECTOR — Planets discovered <b id="objcount">0 / 7</b> &nbsp;·&nbsp; <span id="clock">T+ 00:00</span></div>
-
-<div id="logwrap" class="panel"><h3>📋 Mission Log</h3><div id="log"></div></div>
-<div id="mapwrap" class="panel"><h3>🗺️ Sector Map</h3><canvas id="minimap" width="180" height="180"></canvas></div>
-<div id="hint" class="panel"><b>W</b> thrust &nbsp;<b>A</b>/<b>D</b> steer &nbsp;<b>S</b> brake<br><b>Space</b> laser &nbsp;<b>E</b> scan / dock<br><b>Click</b> waypoint &nbsp;<b>T</b> autopilot<br><b>P</b> pause &nbsp;<b>M</b> sound</div>
-<div id="prompt" class="panel"></div>
-<div id="toast" class="panel"></div>
-<div id="planetcard" class="panel">
-  <div class="ptype" id="pc-type"></div>
-  <h2 id="pc-name"></h2>
-  <p id="pc-desc"></p>
-  <div id="scanbar"><i id="scanfill"></i></div>
-  <div id="pc-status" style="font-size:12px;color:#8dffb0;margin-top:6px"></div>
-</div>
-
-<div id="start-screen" class="overlay"><div class="card panel">
-  <h1>STELLAR DRIFT</h1>
-  <div class="sub">Deep Space Expedition</div>
-  <p>You are the pilot of the survey ship <b style="color:#fff">SS Vagabond</b>, dropped at the edge of the uncharted <b style="color:#fff">Halcyon Sector</b>. Seven worlds orbit a restless star. Asteroid belts hide titanium and xenocrystals. Something out there is worth finding.</p>
-  <p><b style="color:#ffc46b">Mission:</b> scan all <b style="color:#fff">7 planets</b> to chart the sector. Mine asteroids, sell ore at <b style="color:#fff">Helios Gate station</b>, upgrade your ship — and mind your fuel and hull.</p>
-  <div class="controls">
-    <b>W</b> thrust &nbsp; <b>A</b> / <b>D</b> steer &nbsp; <b>S</b> brake<br>
-    <b>Space</b> fire laser &nbsp; <b>E</b> scan planet / dock at station<br>
-    <b>Click</b> set waypoint &nbsp; <b>T</b> autopilot &nbsp; <b>P</b> pause &nbsp; <b>M</b> sound
-  </div><br>
-  <button class="btn" id="launch-btn">🚀 LAUNCH MISSION</button>
-</div></div>
-
-<div id="pause-screen" class="overlay hidden"><div class="card panel">
-  <h2>⏸ PAUSED</h2>
-  <p>The Vagabond holds position. The stars wait.</p>
-  <button class="btn" id="resume-btn">RESUME</button>
-</div></div>
-
-<div id="station-screen" class="overlay hidden"><div class="card panel">
-  <h2>🛰️ HELIOS GATE STATION</h2>
-  <p id="station-blurb">Docked. The crew refuels your tanks while traders eye your cargo.</p>
-  <div class="statgrid">
-    <div class="st">Credits<b id="st-credits">0</b></div>
-    <div class="st">Titanium<b id="st-ore">0</b></div>
-    <div class="st">Xenocrystal<b id="st-xtal">0</b></div>
-    <div class="st">Survey Data<b id="st-data">0</b></div>
+<header>
+  <div>
+    <h1>Starfall <span>Frontier</span></h1>
+    <p>CHART THE VEIL SECTOR &middot; A SOLO SURVEY EXPEDITION</p>
   </div>
-  <div style="margin:6px 0 2px">
-    <button class="btn amber small" id="sell-btn">💰 SELL CARGO</button>
-    <button class="btn small" id="refuel-btn">⛽ REFUEL (20 cr)</button>
-    <button class="btn small" id="repair-btn">🔧 REPAIR (15 cr)</button>
+  <div class="buttons">
+    <button id="btnNew" type="button">New Expedition</button>
+    <button id="btnSound" type="button">Sound: On</button>
+    <button id="btnHelp" type="button">Help (H)</button>
   </div>
-  <div class="shop" id="shop"></div>
-  <button class="btn" id="undock-btn">↩ UNDOCK &amp; FLY</button>
-</div></div>
-
-<div id="complete-screen" class="overlay hidden"><div class="card panel">
-  <h2>🏆 SECTOR CHARTED!</h2>
-  <p>All seven worlds of the Halcyon Sector are on the map — every mountain, ocean and crystal field logged by <i>you</i>. Command sends its thanks, pilot. The Vagabond is legend now.</p>
-  <div class="statgrid">
-    <div class="st">Mission time<b id="fin-time">—</b></div>
-    <div class="st">Credits earned<b id="fin-credits">—</b></div>
-    <div class="st">Asteroids mined<b id="fin-mined">—</b></div>
-    <div class="st">Planets found<b id="fin-planets">7 / 7</b></div>
-  </div>
-  <button class="btn" id="continue-btn">🌌 KEEP EXPLORING</button>
-  <button class="btn amber" id="again-btn">🔄 NEW EXPEDITION</button>
-</div></div>
-
-<div id="dead-screen" class="overlay hidden"><div class="card panel">
-  <h2>💥 HULL BREACH!</h2>
-  <p>The Vagabond broke apart — but the rescue drone dragged your pod back to Helios Gate. You lost a quarter of your cargo in the debris. The sector is still out there.</p>
-  <button class="btn" id="respawn-btn">🛟 RETURN TO THE GATE</button>
-</div></div>
-
+</header>
+<div id="wrap"><canvas id="game" width="960" height="600"></canvas></div>
+<footer>
+  <b>Fly:</b> <span class="key">W</span>/<span class="key">&uarr;</span> thrust &middot;
+  <span class="key">A</span>/<span class="key">D</span> or <span class="key">&larr;</span>/<span class="key">&rarr;</span> steer &middot;
+  <span class="key">S</span>/<span class="key">&darr;</span> brake &middot;
+  <b>Survey:</b> <span class="key">E</span> near a planet &middot;
+  <b>Mine:</b> <span class="key">M</span> near an asteroid &middot;
+  <b>Fire:</b> <span class="key">Space</span> &middot;
+  <b>Dock:</b> <span class="key">F</span> near a station &middot;
+  <b>Pause:</b> <span class="key">P</span> &middot; <b>Restart:</b> <span class="key">R</span><br>
+  <b>Mission:</b> survey all 7 planets, deliver 100 ore to Meridian Gate, and dock home before the
+  10-minute expedition window closes. Sell ore at any station to buy fuel and hull repairs.
+  Watch out for void drones and drifting asteroids &mdash; a hull at 0% ends the expedition.
+</footer>
 <script>
-'use strict';
-/* =====================================================================
-   STELLAR DRIFT — Deep Space Expedition
-   A complete, original, self-contained HTML5 space exploration game.
-   No network requests, no external assets. All art is canvas-drawn,
-   all sound is synthesized with WebAudio.
-   ===================================================================== */
+"use strict";
+/* ============================================================
+   STARFALL FRONTIER — Chart the Veil Sector
+   A self-contained 2D space exploration game. No network, no
+   assets: every star, planet, ship and sound is drawn or
+   synthesised by this file. Original fiction, art and names.
+   ============================================================ */
 
-// ---------------- utils ----------------
-const TAU = Math.PI * 2;
-const rand = (a, b) => a + Math.random() * (b - a);
-const randi = (a, b) => Math.floor(rand(a, b + 1));
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const lerp = (a, b, t) => a + (b - a) * t;
-const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
-const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const fmtTime = s => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-function mulberry32(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// ---------- Canvas ----------
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const VIEW_W = 960;
+const VIEW_H = 600;
 
-// ---------------- audio (all synthesized) ----------------
-const AudioSys = {
-  ctx: null, master: null, muted: false,
-  init() {
-    if (this.ctx) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.35;
-      this.master.connect(this.ctx.destination);
-    } catch (e) { /* no audio */ }
-  },
-  tone(freq, dur, type, vol, slideTo) {
-    if (!this.ctx || this.muted) return;
-    const t = this.ctx.currentTime;
-    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + dur);
-    g.gain.setValueAtTime(vol || 0.2, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
-  },
-  noise(dur, vol, lowpass) {
-    if (!this.ctx || this.muted) return;
-    const t = this.ctx.currentTime;
-    const len = Math.floor(this.ctx.sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = this.ctx.createBufferSource(); src.buffer = buf;
-    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass || 900;
-    const g = this.ctx.createGain(); g.gain.setValueAtTime(vol || 0.25, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(f); f.connect(g); g.connect(this.master); src.start(t);
-  },
-  laser() { this.tone(880, 0.16, 'square', 0.10, 160); },
-  pickup() { this.tone(660, 0.09, 'sine', 0.16); setTimeout(() => this.tone(990, 0.12, 'sine', 0.14), 60); },
-  explode() { this.noise(0.5, 0.4, 700); this.tone(90, 0.4, 'sawtooth', 0.18, 40); },
-  scanTick(p) { this.tone(500 + p * 600, 0.07, 'sine', 0.10); },
-  scanDone() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'sine', 0.16), i * 90)); },
-  dock() { [392, 523, 659].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.16), i * 110)); },
-  click() { this.tone(1200, 0.05, 'square', 0.08); },
-  coin() { this.tone(988, 0.08, 'sine', 0.14); setTimeout(() => this.tone(1319, 0.14, 'sine', 0.12), 70); },
-  hurt() { this.noise(0.25, 0.3, 500); this.tone(140, 0.25, 'sawtooth', 0.15, 60); },
-  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'triangle', 0.16), i * 130)); }
-};
+// ---------- World size ----------
+const WORLD_W = 3400;
+const WORLD_H = 2400;
 
-// ---------------- input ----------------
-const keys = {};
-const mouse = { x: 0, y: 0, clicked: false, cx: 0, cy: 0 };
-addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyM') { AudioSys.muted = !AudioSys.muted; toast(AudioSys.muted ? '🔇 Sound off' : '🔊 Sound on'); }
-  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-});
-addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-addEventListener('mousedown', e => {
-  if (e.target.closest('button') || e.target.closest('.overlay') || e.target.closest('.panel')) return;
-  mouse.clicked = true; mouse.cx = e.clientX; mouse.cy = e.clientY;
-});
-
-// ---------------- world data ----------------
-const WORLD_R = 3600; // playable radius
-const PLANET_DEFS = [
-  { name: 'Aurelia',  type: 'Ocean World',    orbit: 950,  size: 64, c1: '#2f7fd0', c2: '#0d3f6e', glow: '#4db2ff', resource: 'Helium-3', data: 10, desc: 'Endless teal oceans under a thin sky. Helium-3 shimmers in the upper atmosphere — a fuel goldmine.' },
-  { name: 'Rustvale', type: 'Desert World',   orbit: 1350, size: 56, c1: '#d97b3f', c2: '#7a2f14', glow: '#ff9a52', resource: 'Titanium',  data: 10, desc: 'Iron-red dunes and canyon cities long abandoned. Titanium veins run like scars across the deserts.' },
-  { name: 'Verdant',  type: 'Jungle World',   orbit: 1750, size: 70, c1: '#3fae5a', c2: '#0f4d24', glow: '#6fe08a', resource: 'Bio-crystals', data: 10, desc: 'A single living continent of green. The forests hum — literally — and grow crystals that store energy.' },
-  { name: 'Glaciem',  type: 'Ice World',      orbit: 2150, size: 52, c1: '#bfe6f5', c2: '#4d7ea6', glow: '#cfeeff', resource: 'Water Ice', data: 10, desc: 'Frozen seas and aurora skies. Meltwater ice here is the purest reaction mass in the sector.' },
-  { name: 'Zephyrus', type: 'Gas Giant',      orbit: 2600, size: 110, c1: '#e8c98f', c2: '#8a6a3d', glow: '#ffe1a1', resource: 'Helium-3',  data: 10, ring: true, desc: 'A banded giant with a ring of glittering ice. Scoop its clouds for Helium-3 — if your hull can take the storms.' },
-  { name: 'Obsidia',  type: 'Volcanic World', orbit: 3050, size: 60, c1: '#e04b2f', c2: '#2a0d08', glow: '#ff6a3d', resource: 'Xenocrystals', data: 10, desc: 'Lava rivers cut black glass plains. Xenocrystals grow in the cooling flows — hot, rare, priceless.' },
-  { name: 'Lumen',    type: 'Crystal World',  orbit: 3450, size: 58, c1: '#b678f0', c2: '#3d1a66', glow: '#cf9bff', resource: 'Xenocrystals', data: 10, desc: 'The whole world is one vast crystal, singing faintly in the dark. Nobody knows what it is singing about.' }
-];
-const DERELICT_DEFS = [
-  { name: 'Derelict “Kestrel”', x: 1500, y: -900, loot: 60, data: 5, desc: 'A century-old survey ship, crew long gone. Its databanks still hold star charts — and a locked safe.' },
-  { name: 'Derelict “Marrow”', x: -2100, y: 1400, loot: 80, data: 5, desc: 'A mining hauler split open by an asteroid. Its hold still glitters with loose xenocrystals.' },
-  { name: 'Derelict “Saint Elmo”', x: 900, y: 2600, loot: 50, data: 5, desc: 'A luxury liner frozen mid-voyage. The passengers left in a hurry — and left their valuables behind.' }
-];
-const UPGRADES = [
-  { id: 'engine',  name: 'Ion Engine',    desc: '+25% thrust per level',   costs: [60, 140, 260] },
-  { id: 'shield',  name: 'Ablative Shield', desc: '+40 max hull per level', costs: [50, 120, 240] },
-  { id: 'scanner', name: 'Deep Scanner',  desc: '+90 scan range per level', costs: [50, 110, 220] },
-  { id: 'laser',   name: 'Pulse Laser',   desc: '+40% damage, faster fire', costs: [70, 150, 280] },
-  { id: 'tank',    name: 'Fuel Tank',     desc: '+50 max fuel per level',   costs: [40, 90, 180] }
-];
-
-// ---------------- game state ----------------
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const minimap = document.getElementById('minimap');
-const mctx = minimap.getContext('2d');
-let W = 0, H = 0;
-function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
-addEventListener('resize', resize); resize();
-
-const G = {
-  mode: 'title', // title | playing | paused | docked | complete | dead
-  time: 0,
-  shake: 0,
-  ship: null, planets: [], asteroids: [], pickups: [], lasers: [], particles: [], derelicts: [],
-  station: null,
-  res: { credits: 0, ore: 0, crystals: 0, data: 0 },
-  upgrades: { engine: 0, shield: 0, scanner: 0, laser: 0, tank: 0 },
-  discovered: 0, mined: 0, earned: 0,
-  waypoint: null, autopilot: false,
-  scan: null, // {target, progress}
-  scanCooldown: 0,
-  log: [],
-  cam: { x: 0, y: 0 },
-  completed: false,
-  stars: [], nebula: null,
-  sceneMode: null
-};
-
-function newShip() {
-  return {
-    x: 760, y: -300, vx: 0, vy: 0, angle: -Math.PI / 2,
-    hull: 100, maxHull: 100, fuel: 100, maxFuel: 100,
-    thrusting: false, fireCd: 0, invuln: 0, dead: false
-  };
+// ---------- Small utilities ----------
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function dist(ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  return Math.sqrt(dx * dx + dy * dy);
 }
-function makePlanets() {
-  return PLANET_DEFS.map((d, i) => {
-    const rng = mulberry32(1000 + i * 77);
-    const angle = rng() * TAU;
-    const blobs = [];
-    for (let k = 0; k < 9; k++) blobs.push({ a: rng() * TAU, r: rng() * 0.62, s: rng() * 0.22 + 0.08, l: rng() < 0.5 });
-    return { ...d, id: i, angle, speed: (0.008 + Math.random() * 0.006) * (i % 2 ? 1 : -1), x: 0, y: 0, blobs, discovered: false, scanned: false };
-  });
+function angleTo(ax, ay, bx, by) { return Math.atan2(by - ay, bx - ax); }
+function angleDiff(a, b) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
 }
-function makeAsteroids() {
-  const list = [];
-  const belts = [[1150, 1500, 90], [2350, 2850, 110]];
-  belts.forEach(([r0, r1, n]) => {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * TAU, r = rand(r0, r1);
-      list.push(makeAsteroid(Math.cos(a) * r, Math.sin(a) * r));
+function rand(lo, hi) { return lo + Math.random() * (hi - lo); }
+function randInt(lo, hi) { return Math.floor(rand(lo, hi + 1)); }
+function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+function fmtTime(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+}
+function fmtNum(n) { return Math.floor(n).toString(); }
+
+// ---------- Sound (tiny WebAudio synth, no files) ----------
+const Sound = {
+  ctx: null,
+  enabled: true,
+  ensure: function () {
+    if (!this.ctx) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      } catch (e) { this.ctx = null; }
     }
-  });
-  for (let i = 0; i < 40; i++) { // scattered
-    const a = Math.random() * TAU, r = rand(500, 3500);
-    list.push(makeAsteroid(Math.cos(a) * r, Math.sin(a) * r));
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+  },
+  beep: function (freq, dur, type, vol) {
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx) return;
+    try {
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.6), t + dur);
+      gain.gain.setValueAtTime(vol || 0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch (e) { /* sound is cosmetic; never break the game */ }
+  },
+  scan: function () { this.beep(880, 0.35, "sine", 0.10); this.beep(1320, 0.3, "sine", 0.05); },
+  mine: function () { this.beep(220, 0.18, "square", 0.06); },
+  dock: function () { this.beep(523, 0.25, "triangle", 0.09); this.beep(784, 0.3, "triangle", 0.07); },
+  hit: function () { this.beep(110, 0.25, "sawtooth", 0.10); },
+  shot: function () { this.beep(660, 0.12, "square", 0.05); },
+  win: function () {
+    const self = this;
+    [523, 659, 784, 1046].forEach(function (f, i) {
+      setTimeout(function () { self.beep(f, 0.4, "triangle", 0.09); }, i * 140);
+    });
+  },
+  lose: function () {
+    const self = this;
+    [392, 311, 233, 175].forEach(function (f, i) {
+      setTimeout(function () { self.beep(f, 0.45, "sawtooth", 0.07); }, i * 170);
+    });
   }
-  return list;
+};
+
+// ---------- Game state ----------
+const Game = {
+  mode: "title", // title | playing | paused | help | won | lost
+  timeLeft: 600, // 10-minute expedition window, in seconds
+  surveyed: 0,
+  oreCarried: 0,
+  oreDelivered: 0,
+  credits: 40,
+  score: 0,
+  elapsed: 0,
+  message: "",
+  messageTimer: 0,
+  shake: 0,
+  log: [],
+  stats: { scans: 0, mined: 0, dronesDown: 0, dockings: 0 }
+};
+
+function addLog(text) {
+  Game.log.push(text);
+  if (Game.log.length > 40) Game.log.shift();
 }
-function makeAsteroid(x, y) {
-  const crystal = Math.random() < 0.14;
-  const verts = [];
-  const n = randi(7, 10);
-  for (let i = 0; i < n; i++) verts.push(rand(0.72, 1.12));
-  return {
-    x, y, vx: rand(-6, 6), vy: rand(-6, 6), r: rand(14, crystal ? 26 : 38),
-    rot: rand(0, TAU), rotSp: rand(-0.4, 0.4), hp: crystal ? 2 : 3,
-    crystal, verts, seed: Math.random() * 100
-  };
+function flash(text) {
+  Game.message = text;
+  Game.messageTimer = 3.2;
 }
-function makeDerelicts() {
-  return DERELICT_DEFS.map((d, i) => ({ ...d, id: i, scanned: false, angle: rand(0, TAU) }));
+
+// ---------- Ship ----------
+const Ship = {
+  x: 420, y: 420, vx: 0, vy: 0, angle: -Math.PI / 2,
+  radius: 14, fuel: 100, hull: 100,
+  thrusting: false, fireCooldown: 0, scanCooldown: 0, mineCooldown: 0,
+  invulnerable: 0, dockedAt: null, strandedTimer: 0
+};
+
+// ---------- Camera ----------
+const Camera = { x: 0, y: 0 };
+function updateCamera() {
+  Camera.x = clamp(Ship.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+  Camera.y = clamp(Ship.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
 }
-function buildStars() {
-  const layers = [];
-  for (let l = 0; l < 3; l++) {
-    const pts = [];
-    const n = [130, 90, 55][l];
-    for (let i = 0; i < n; i++) pts.push({ x: Math.random() * 1600, y: Math.random() * 1600, r: rand(0.5, 1.4 + l * 0.5), tw: rand(0, TAU), sp: rand(0.5, 2) });
-    layers.push({ f: [0.12, 0.3, 0.55][l], pts });
+
+// ---------- Background stars and nebulae ----------
+const Stars = [];
+const Nebulae = [];
+function buildSky() {
+  Stars.length = 0;
+  Nebulae.length = 0;
+  for (let i = 0; i < 520; i++) {
+    Stars.push({
+      x: rand(0, WORLD_W), y: rand(0, WORLD_H),
+      r: rand(0.5, 1.8), tw: rand(0, Math.PI * 2),
+      speed: rand(0.5, 2.5),
+      color: pick(["#ffffff", "#cfe4ff", "#ffe9c4", "#ffb3b3", "#b8ffe0"])
+    });
   }
-  G.stars = layers;
-  // nebula offscreen
-  const nc = document.createElement('canvas'); nc.width = nc.height = 1400;
-  const nctx = nc.getContext('2d');
-  const blobs = [
-    [300, 400, 520, 'rgba(120,70,220,0.16)'], [950, 300, 460, 'rgba(40,140,200,0.14)'],
-    [700, 1000, 560, 'rgba(220,80,160,0.10)'], [1150, 950, 420, 'rgba(60,200,180,0.12)'],
-    [200, 1100, 380, 'rgba(90,110,255,0.10)']
+  const nebColors = ["#233a6e", "#4a2358", "#173f3a", "#5a2e1e", "#2c2a55"];
+  for (let i = 0; i < 14; i++) {
+    Nebulae.push({
+      x: rand(0, WORLD_W), y: rand(0, WORLD_H),
+      r: rand(180, 420), color: pick(nebColors), alpha: rand(0.10, 0.20)
+    });
+  }
+}
+
+// ---------- Planets: seven original worlds worth reaching ----------
+const Planets = [];
+function buildPlanets() {
+  const defs = [
+    { name: "Thalassa Deep", kind: "Ocean world", x: 900, y: 500, r: 62,
+      base: "#1d6fb8", land: "#2fa37c", detail: "Endless blue seas hide warm vents. Survey drones report plankton blooms the size of continents.",
+      resource: "Bio-luminescent algae", bonus: 25 },
+    { name: "Cinderfall", kind: "Volcanic world", x: 2100, y: 420, r: 54,
+      base: "#8c2f16", land: "#e86a1e", detail: "Rivers of lava braid the night side. The crust sings with tremors every few minutes.",
+      resource: "Obsidian glass", bonus: 30 },
+    { name: "Aurelia Prime", kind: "Golden desert", x: 2900, y: 950, r: 70,
+      base: "#c9973f", land: "#f2d488", detail: "Dune seas ripple under twin suns. Buried ruins glint where the sand has slipped away.",
+      resource: "Sun-gold dust", bonus: 35 },
+    { name: "Frostmere", kind: "Ice world", x: 620, y: 1500, r: 58,
+      base: "#a9d3e8", land: "#e8f6ff", detail: "A frozen ocean, cracked like old porcelain. Something moves slowly beneath the ice shelf.",
+      resource: "Cryo-crystals", bonus: 30 },
+    { name: "Verdant Hollow", kind: "Jungle world", x: 1650, y: 1750, r: 66,
+      base: "#2c7a3d", land: "#7fc76a", detail: "Canopy towers breathe out oxygen in visible green waves. Spore-light drifts for kilometres.",
+      resource: "Spore silk", bonus: 35 },
+    { name: "Kestrel's Veil", kind: "Ringed gas giant", x: 2750, y: 1900, r: 88,
+      base: "#7a5aa8", land: "#c9a7e8", detail: "Storm bands wider than moons circle the giant. Its rings are powdered ice and old starlight.",
+      resource: "Ring ice", bonus: 40 },
+    { name: "Hollow Ember", kind: "Hollow rock world", x: 1350, y: 1050, r: 46,
+      base: "#5a5a66", land: "#c96a3a", detail: "Seismic scans show vast empty chambers inside. The world rings like a bell when struck.",
+      resource: "Echo ore", bonus: 45 }
   ];
-  blobs.forEach(([x, y, r, c]) => {
-    const g = nctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
-    nctx.fillStyle = g; nctx.fillRect(x - r, y - r, r * 2, r * 2);
+  Planets.length = 0;
+  for (const d of defs) {
+    Planets.push({
+      name: d.name, kind: d.kind, x: d.x, y: d.y, r: d.r,
+      base: d.base, land: d.land, detail: d.detail, resource: d.resource,
+      bonus: d.bonus, surveyed: false, scanPulse: 0,
+      moons: randInt(0, 2), spin: rand(0, Math.PI * 2)
+    });
+  }
+}
+
+// ---------- Stations ----------
+const Stations = [];
+function buildStations() {
+  Stations.length = 0;
+  Stations.push({
+    name: "Meridian Gate", kind: "Home station", x: 420, y: 420, r: 46,
+    home: true,
+    blurb: "Home port. Sell ore, refuel, repair, and file your survey charts here."
   });
-  G.nebula = nc;
+  Stations.push({
+    name: "Wayfarer Outpost", kind: "Frontier station", x: 3050, y: 2050, r: 40,
+    home: false,
+    blurb: "A lonely fuel stop at the far edge. Prices are fair; the coffee is not."
+  });
 }
 
-// ---------------- log / toast / prompt ----------------
-const logEl = document.getElementById('log');
-function addLog(text, cls) {
-  G.log.push({ t: G.time, text, cls: cls || 'info' });
-  if (G.log.length > 40) G.log.shift();
-  const div = document.createElement('div');
-  div.innerHTML = '<span class="lt">T+' + fmtTime(G.time) + '</span><span class="' + (cls || 'info') + '">' + text + '</span>';
-  logEl.appendChild(div);
-  while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
-  logEl.scrollTop = logEl.scrollHeight;
-}
-let toastTimer = null;
-function toast(text, ms) {
-  const el = document.getElementById('toast');
-  el.textContent = text; el.style.display = 'block';
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.style.display = 'none'; }, ms || 2400);
-}
-function setPrompt(html) {
-  const el = document.getElementById('prompt');
-  if (!html) { el.style.display = 'none'; return; }
-  el.innerHTML = html; el.style.display = 'block';
+// ---------- Asteroids (mineable) ----------
+const Asteroids = [];
+function buildAsteroids() {
+  Asteroids.length = 0;
+  for (let i = 0; i < 26; i++) {
+    let x = rand(150, WORLD_W - 150);
+    let y = rand(150, WORLD_H - 150);
+    // Keep the home lane clear so the opening is forgiving.
+    if (dist(x, y, 420, 420) < 260) { x += 500; y += 300; }
+    Asteroids.push({
+      x: x, y: y, r: rand(16, 34), ore: randInt(2, 3),
+      vx: rand(-6, 6), vy: rand(-6, 6), rot: rand(0, Math.PI * 2),
+      spin: rand(-0.4, 0.4), shade: rand(0.55, 0.9)
+    });
+  }
 }
 
-// ---------------- particles / pickups ----------------
-function burst(x, y, color, n, speed, life, size) {
+// ---------- Derelict wrecks (salvage + lore) ----------
+const Derelicts = [];
+function buildDerelicts() {
+  const defs = [
+    { x: 1150, y: 1950, name: "Wreck of the Lantern",
+      lore: "The Lantern's log ends mid-sentence: 'the lights out there are not stars —' Salvage: +20 credits." },
+    { x: 2450, y: 1300, name: "Wreck of the Small Hours",
+      lore: "A mail ship, cargo still sealed. The crew's chess game sits unfinished. Salvage: +25 credits." },
+    { x: 700, y: 950, name: "Wreck of the Cartographer",
+      lore: "Her charts map a planet nobody has found since. The ink still smells of ozone. Salvage: +15 credits." }
+  ];
+  Derelicts.length = 0;
+  for (const d of defs) {
+    Derelicts.push({ x: d.x, y: d.y, r: 26, name: d.name, lore: d.lore, looted: false, blink: rand(0, 6) });
+  }
+}
+
+// ---------- Void drones (hostile patrols) ----------
+const Drones = [];
+function buildDrones() {
+  const spots = [
+    { x: 1800, y: 800 }, { x: 2600, y: 1500 },
+    { x: 1100, y: 2100 }, { x: 3100, y: 600 }
+  ];
+  Drones.length = 0;
+  for (const s of spots) {
+    Drones.push({
+      x: s.x, y: s.y, vx: 0, vy: 0, angle: rand(0, Math.PI * 2),
+      r: 16, hp: 30, state: "patrol", touchCooldown: 0, wobble: rand(0, Math.PI * 2)
+    });
+  }
+}
+
+// ---------- Comets (fast moving hazards) ----------
+const Comets = [];
+function buildComets() {
+  Comets.length = 0;
+  for (let i = 0; i < 3; i++) {
+    Comets.push({
+      x: rand(300, WORLD_W - 300), y: rand(300, WORLD_H - 300),
+      vx: rand(-55, 55) || 40, vy: rand(-55, 55) || -35, r: 12,
+      trail: []
+    });
+  }
+}
+
+// ---------- Bullets, particles, scan rings ----------
+const Bullets = [];
+const Particles = [];
+const Rings = [];
+function spawnParticles(x, y, color, n, speed) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * TAU, sp = rand(speed * 0.3, speed);
-    G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rand(life * 0.5, life), maxLife: life, size: rand(size * 0.5, size * 1.4), color });
+    const a = rand(0, Math.PI * 2);
+    const s = rand(speed * 0.3, speed);
+    Particles.push({
+      x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      life: rand(0.4, 1.1), maxLife: 1.1, color: color, r: rand(1.5, 3.5)
+    });
   }
 }
-function spawnPickup(x, y, kind) {
-  G.pickups.push({ x, y, vx: rand(-25, 25), vy: rand(-25, 25), kind, t: Math.random() * TAU });
-}
-function explodeAsteroid(a, idx) {
-  G.asteroids.splice(idx, 1);
-  G.mined++;
-  burst(a.x, a.y, a.crystal ? '#c07bff' : '#ffb37a', 22, 160, 0.8, 3);
-  AudioSys.explode();
-  const n = a.crystal ? randi(2, 3) : randi(2, 4);
-  for (let i = 0; i < n; i++) spawnPickup(a.x + rand(-14, 14), a.y + rand(-14, 14), a.crystal ? 'crystal' : 'ore');
-  if (Math.random() < 0.22) spawnPickup(a.x, a.y, 'fuel');
+function spawnExplosion(x, y, color) {
+  spawnParticles(x, y, color || "#ffb347", 26, 130);
+  spawnParticles(x, y, "#ffffff", 8, 70);
+  Rings.push({ x: x, y: y, r: 6, maxR: 90, life: 0.6, maxLife: 0.6, color: color || "#ffb347" });
 }
 
-// ---------------- scanning / docking ----------------
-function nearestScannable() {
-  const s = G.ship;
-  const range = 240 + G.upgrades.scanner * 90;
-  let best = null, bd = 1e9;
-  for (const p of G.planets) {
-    if (p.scanned) continue;
-    const d = dist(s.x, s.y, p.x, p.y) - p.size;
-    if (d < range && d < bd) { bd = d; best = { kind: 'planet', obj: p, d }; }
-  }
-  for (const dObj of G.derelicts) {
-    if (dObj.scanned) continue;
-    const d = dist(s.x, s.y, dObj.x, dObj.y);
-    if (d < range && d < bd) { bd = d; best = { kind: 'derelict', obj: dObj, d }; }
-  }
-  return best;
+// ---------- Build / reset the whole expedition ----------
+function buildWorld() {
+  buildSky();
+  buildPlanets();
+  buildStations();
+  buildAsteroids();
+  buildDerelicts();
+  buildDrones();
+  buildComets();
+  Bullets.length = 0;
+  Particles.length = 0;
+  Rings.length = 0;
 }
-function startScan(target) {
-  G.scan = { target, progress: 0 };
-  AudioSys.tone(440, 0.1, 'sine', 0.12);
+function resetGame() {
+  buildWorld();
+  Ship.x = 420; Ship.y = 420; Ship.vx = 0; Ship.vy = 0;
+  Ship.angle = -Math.PI / 2; Ship.fuel = 100; Ship.hull = 100;
+  Ship.fireCooldown = 0; Ship.scanCooldown = 0; Ship.mineCooldown = 0;
+  Ship.invulnerable = 0; Ship.dockedAt = null; Ship.strandedTimer = 0;
+  Game.mode = "playing";
+  Game.timeLeft = 600;
+  Game.surveyed = 0;
+  Game.oreCarried = 0;
+  Game.oreDelivered = 0;
+  Game.credits = 40;
+  Game.score = 0;
+  Game.elapsed = 0;
+  Game.message = "";
+  Game.messageTimer = 0;
+  Game.shake = 0;
+  Game.log = [];
+  Game.stats = { scans: 0, mined: 0, dronesDown: 0, dockings: 0 };
+  addLog("Expedition launched from Meridian Gate.");
+  addLog("Mission: survey 7 planets, deliver 100 ore home.");
+  addLog("Tip: press E near a planet to scan it. M mines asteroids.");
+  updateCamera();
 }
-function finishScan() {
-  const t = G.scan.target;
-  G.scan = null;
-  if (t.kind === 'planet') {
-    const p = t.obj;
-    p.scanned = true; p.discovered = true;
-    G.discovered++;
-    G.res.data += p.data;
-    addLog('🪐 Discovered <b>' + p.name + '</b> — ' + p.type + '. +' + p.data + ' survey data.', 'good');
-    toast('🪐 ' + p.name + ' discovered! +' + p.data + ' data');
-    AudioSys.scanDone();
-    burst(p.x, p.y, p.glow, 26, 120, 1.1, 3);
-    if (G.discovered >= 7 && !G.completed) missionComplete();
+
+// ---------- Input ----------
+const Keys = {};
+const KEYMAP = {
+  ArrowUp: "up", KeyW: "up",
+  ArrowDown: "down", KeyS: "down",
+  ArrowLeft: "left", KeyA: "left",
+  ArrowRight: "right", KeyD: "right"
+};
+window.addEventListener("keydown", function (e) {
+  const mapped = KEYMAP[e.code];
+  if (mapped) { Keys[mapped] = true; e.preventDefault(); }
+  if (e.code === "Space") { Keys.fire = true; e.preventDefault(); }
+  if (e.repeat) return;
+  if (e.code === "KeyE") tryScan();
+  if (e.code === "KeyM") tryMine();
+  if (e.code === "KeyF") tryDock();
+  if (e.code === "KeyP") togglePause();
+  if (e.code === "KeyH") toggleHelp();
+  if (e.code === "KeyR") { if (Game.mode !== "title") resetGame(); }
+  if (e.code === "Enter") {
+    if (Game.mode === "title" || Game.mode === "won" || Game.mode === "lost") resetGame();
+  }
+  if (e.code === "KeyN") { if (Game.mode === "title") resetGame(); }
+});
+window.addEventListener("keyup", function (e) {
+  const mapped = KEYMAP[e.code];
+  if (mapped) Keys[mapped] = false;
+  if (e.code === "Space") Keys.fire = false;
+});
+canvas.addEventListener("click", function () {
+  Sound.ensure();
+  if (Game.mode === "title" || Game.mode === "won" || Game.mode === "lost") resetGame();
+});
+document.getElementById("btnNew").addEventListener("click", function () { resetGame(); });
+document.getElementById("btnSound").addEventListener("click", function () {
+  Sound.enabled = !Sound.enabled;
+  document.getElementById("btnSound").textContent = Sound.enabled ? "Sound: On" : "Sound: Off";
+});
+document.getElementById("btnHelp").addEventListener("click", function () { toggleHelp(); });
+
+function togglePause() {
+  if (Game.mode === "playing") { Game.mode = "paused"; addLog("Expedition paused."); }
+  else if (Game.mode === "paused") { Game.mode = "playing"; addLog("Expedition resumed."); }
+}
+function toggleHelp() {
+  if (Game.mode === "playing") Game.mode = "help";
+  else if (Game.mode === "help") Game.mode = "playing";
+  else if (Game.mode === "title") Game.mode = "help";
+}
+
+// ---------- Nearest helpers ----------
+function nearestPlanet(maxD) {
+  let best = null, bestD = Infinity;
+  for (const p of Planets) {
+    const d = dist(Ship.x, Ship.y, p.x, p.y) - p.r;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return (best && bestD <= maxD) ? { planet: best, d: bestD } : null;
+}
+function nearestAsteroid(maxD) {
+  let best = null, bestD = Infinity;
+  for (const a of Asteroids) {
+    if (a.ore <= 0) continue;
+    const d = dist(Ship.x, Ship.y, a.x, a.y) - a.r;
+    if (d < bestD) { bestD = d; best = a; }
+  }
+  return (best && bestD <= maxD) ? { rock: best, d: bestD } : null;
+}
+function nearestStation(maxD) {
+  let best = null, bestD = Infinity;
+  for (const s of Stations) {
+    const d = dist(Ship.x, Ship.y, s.x, s.y) - s.r;
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return (best && bestD <= maxD) ? { station: best, d: bestD } : null;
+}
+function nearestDerelict(maxD) {
+  for (const w of Derelicts) {
+    if (w.looted) continue;
+    if (dist(Ship.x, Ship.y, w.x, w.y) - w.r <= maxD) return w;
+  }
+  return null;
+}
+
+// ---------- Scan a planet ----------
+function tryScan() {
+  if (Game.mode !== "playing" || Ship.dockedAt) return;
+  if (Ship.scanCooldown > 0) { flash("Scanner recharging…"); return; }
+  const hit = nearestPlanet(170);
+  if (!hit) { flash("No planet in scan range — fly closer."); Sound.beep(180, 0.15, "square", 0.05); return; }
+  const p = hit.planet;
+  Ship.scanCooldown = 1.5;
+  Rings.push({ x: p.x, y: p.y, r: p.r + 4, maxR: p.r + 150, life: 0.9, maxLife: 0.9, color: "#7fd4ff" });
+  p.scanPulse = 1;
+  Sound.scan();
+  if (p.surveyed) {
+    addLog("Re-scan of " + p.name + ": " + p.kind + ". Resource: " + p.resource + ".");
+    flash(p.name + " already surveyed — " + p.resource + " noted.");
+    return;
+  }
+  p.surveyed = true;
+  Game.surveyed++;
+  Game.stats.scans++;
+  Game.credits += p.bonus;
+  Game.score += 100;
+  addLog("SURVEYED " + p.name + " (" + p.kind + "). " + p.detail);
+  addLog("Chart bonus +" + p.bonus + " credits. Resource found: " + p.resource + ".");
+  flash("Survey complete: " + p.name + "  (" + Game.surveyed + "/7)");
+  checkWin();
+}
+
+// ---------- Mine an asteroid ----------
+function tryMine() {
+  if (Game.mode !== "playing" || Ship.dockedAt) return;
+  if (Ship.mineCooldown > 0) return;
+  const hit = nearestAsteroid(80);
+  if (!hit) { flash("No mineable asteroid in range — fly closer."); return; }
+  const a = hit.rock;
+  Ship.mineCooldown = 0.7;
+  a.ore--;
+  Game.oreCarried = Math.min(120, Game.oreCarried + 8);
+  Game.stats.mined++;
+  Game.score += 15;
+  spawnParticles(a.x, a.y, "#c9a86a", 10, 90);
+  Sound.mine();
+  if (Game.oreCarried >= 120) {
+    addLog("Cargo hold FULL (120 ore). Sell or deliver at a station.");
+    flash("Cargo hold full — 120 ore. Head for a station.");
   } else {
-    const d = t.obj;
-    d.scanned = true;
-    G.res.credits += d.loot; G.earned += d.loot;
-    G.res.data += d.data;
-    addLog('🛰️ Salvaged <b>' + d.name + '</b> — +' + d.loot + ' cr, +' + d.data + ' data.', 'good');
-    toast('🛰️ Salvaged ' + d.name + '! +' + d.loot + ' cr');
-    AudioSys.scanDone();
+    addLog("Mined +8 ore from an asteroid. Cargo: " + Game.oreCarried + "/120.");
+    flash("Mined +8 ore  (cargo " + Game.oreCarried + "/120)");
   }
-  updateHUD();
 }
-function missionComplete() {
-  G.completed = true;
-  AudioSys.win();
-  document.getElementById('fin-time').textContent = fmtTime(G.time);
-  document.getElementById('fin-credits').textContent = G.earned + ' cr';
-  document.getElementById('fin-mined').textContent = G.mined;
-  setTimeout(() => {
-    if (G.mode === 'playing') { G.mode = 'complete'; document.getElementById('complete-screen').classList.remove('hidden'); }
-  }, 1200);
-  addLog('🏆 SECTOR CHARTED — all 7 worlds mapped. Command sends its thanks, pilot!', 'good');
-}
-function dock() {
-  G.mode = 'docked';
-  AudioSys.dock();
-  addLog('🛰️ Docked at Helios Gate Station.', 'info');
-  refreshStation();
-  document.getElementById('station-screen').classList.remove('hidden');
+
+// ---------- Dock, trade, refuel, repair ----------
+function tryDock() {
+  if (Game.mode !== "playing") return;
+  if (Ship.dockedAt) {
+    undock();
+    return;
+  }
+  const hit = nearestStation(70);
+  if (!hit) { flash("No station in docking range — fly closer."); return; }
+  const st = hit.station;
+  Ship.dockedAt = st;
+  Ship.vx = 0; Ship.vy = 0;
+  Ship.x = st.x; Ship.y = st.y + st.r + 26;
+  Ship.angle = -Math.PI / 2;
+  Game.stats.dockings++;
+  Sound.dock();
+  addLog("Docked at " + st.name + ". " + st.blurb);
+  // Auto-trade on docking: sell carried ore, then refuel and repair what credits allow.
+  let report = [];
+  if (Game.oreCarried > 0) {
+    const earned = Game.oreCarried * 3;
+    Game.credits += earned;
+    if (st.home) {
+      Game.oreDelivered += Game.oreCarried;
+      report.push("delivered " + Game.oreCarried + " ore home (total " + Game.oreDelivered + "/100)");
+    } else {
+      report.push("sold " + Game.oreCarried + " ore for +" + earned + " credits");
+    }
+    Game.score += Game.oreCarried * 2;
+    Game.oreCarried = 0;
+  }
+  const fuelNeed = 100 - Ship.fuel;
+  if (fuelNeed > 0 && Game.credits > 0) {
+    const afford = Math.min(fuelNeed, Math.floor(Game.credits / 1));
+    const bought = Math.min(fuelNeed, afford * 2);
+    if (bought > 0) {
+      const cost = Math.ceil(bought / 2);
+      Ship.fuel = Math.min(100, Ship.fuel + bought);
+      Game.credits -= cost;
+      report.push("refuelled +" + Math.floor(bought) + " fuel (-" + cost + " cr)");
+    }
+  }
+  const hullNeed = 100 - Ship.hull;
+  if (hullNeed > 0 && Game.credits >= 2) {
+    const afford = Math.floor(Game.credits / 2);
+    const fixed = Math.min(hullNeed, afford);
+    if (fixed > 0) {
+      Ship.hull = Math.min(100, Ship.hull + fixed);
+      Game.credits -= fixed * 2;
+      report.push("repaired +" + fixed + " hull (-" + (fixed * 2) + " cr)");
+    }
+  }
+  if (report.length > 0) addLog(st.name + ": " + report.join("; ") + ".");
+  flash("Docked at " + st.name + " — press F to undock.");
+  checkWin();
 }
 function undock() {
-  G.mode = 'playing';
-  document.getElementById('station-screen').classList.add('hidden');
-  const s = G.ship;
-  s.x = G.station.x + 150; s.y = G.station.y + 60; s.vx = 40; s.vy = 0;
-  addLog('↩ Undocked. Fly safe, pilot.', 'info');
+  if (!Ship.dockedAt) return;
+  addLog("Undocked from " + Ship.dockedAt.name + ". Safe travels, surveyor.");
+  Ship.dockedAt = null;
+  Ship.invulnerable = 1.5;
+  flash("Undocked. Thrust away with W.");
 }
-
-// ---------------- station shop ----------------
-function refreshStation() {
-  document.getElementById('st-credits').textContent = G.res.credits;
-  document.getElementById('st-ore').textContent = G.res.ore;
-  document.getElementById('st-xtal').textContent = G.res.crystals;
-  document.getElementById('st-data').textContent = G.res.data;
-  const shop = document.getElementById('shop');
-  shop.innerHTML = '';
-  UPGRADES.forEach(u => {
-    const lvl = G.upgrades[u.id];
-    const maxed = lvl >= 3;
-    const cost = maxed ? null : u.costs[lvl];
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.innerHTML = '<div><div class="nm">' + u.name + ' <span class="lvl">' + '●'.repeat(lvl) + '○'.repeat(3 - lvl) + '</span></div>' +
-      '<div class="ds">' + u.desc + '</div></div>';
-    const btn = document.createElement('button');
-    btn.className = 'btn small';
-    btn.textContent = maxed ? 'MAX' : 'BUY — ' + cost + ' cr';
-    btn.disabled = maxed || G.res.credits < cost;
-    btn.onclick = () => {
-      if (G.res.credits < cost) return;
-      G.res.credits -= cost;
-      G.upgrades[u.id]++;
-      applyUpgrades();
-      AudioSys.coin();
-      addLog('⬆️ Installed ' + u.name + ' Mk ' + G.upgrades[u.id] + ' (-' + cost + ' cr).', 'good');
-      refreshStation(); updateHUD();
-    };
-    row.appendChild(btn);
-    shop.appendChild(row);
-  });
-  document.getElementById('refuel-btn').disabled = G.res.credits < 20 || G.ship.fuel >= G.ship.maxFuel;
-  document.getElementById('repair-btn').disabled = G.res.credits < 15 || G.ship.hull >= G.ship.maxHull;
-}
-function applyUpgrades() {
-  const s = G.ship;
-  s.maxHull = 100 + G.upgrades.shield * 40;
-  s.maxFuel = 100 + G.upgrades.tank * 50;
-  s.hull = Math.min(s.hull, s.maxHull);
-  s.fuel = Math.min(s.fuel, s.maxFuel);
-}
-
-// ---------------- HUD ----------------
-function updateHUD() {
-  const s = G.ship;
-  document.getElementById('hullfill').style.width = clamp(s.hull / s.maxHull * 100, 0, 100) + '%';
-  document.getElementById('hulltxt').textContent = Math.ceil(s.hull) + '/' + s.maxHull;
-  document.getElementById('fuelfill').style.width = clamp(s.fuel / s.maxFuel * 100, 0, 100) + '%';
-  document.getElementById('fueltxt').textContent = Math.ceil(s.fuel) + '/' + s.maxFuel;
-  document.getElementById('credits').textContent = G.res.credits;
-  document.getElementById('ore').textContent = G.res.ore;
-  document.getElementById('crystals').textContent = G.res.crystals;
-  document.getElementById('data').textContent = G.res.data;
-  document.getElementById('objcount').textContent = G.discovered + ' / 7';
-  document.getElementById('clock').textContent = 'T+ ' + fmtTime(G.time);
-}
-
-// ---------------- reset / scenes ----------------
-function resetGame() {
-  G.ship = newShip();
-  G.planets = makePlanets();
-  for (const p of G.planets) { p.x = Math.cos(p.angle) * p.orbit; p.y = Math.sin(p.angle) * p.orbit; }
-  G.asteroids = makeAsteroids();
-  G.derelicts = makeDerelicts();
-  G.station = { x: 650, y: -420, r: 46, angle: 0 };
-  G.pickups = []; G.lasers = []; G.particles = [];
-  G.demoFire = false; G.demoCd = 0;
-  G.res = { credits: 0, ore: 0, crystals: 0, data: 0 };
-  G.upgrades = { engine: 0, shield: 0, scanner: 0, laser: 0, tank: 0 };
-  G.discovered = 0; G.mined = 0; G.earned = 0; G.time = 0;
-  G.waypoint = null; G.autopilot = false; G.scan = null; G.completed = false;
-  G.cam.x = G.ship.x; G.cam.y = G.ship.y;
-  logEl.innerHTML = '';
-  addLog('🚀 Mission start — SS Vagabond enters the Halcyon Sector.', 'info');
-  addLog('🛰️ Helios Gate Station is nearby. Dock with <b>E</b> to trade and upgrade.', 'info');
-  updateHUD();
-}
-function seedMidGame(discoverList) {
-  // A lived-in state for screenshots: several discoveries, cargo, log entries.
-  const list = discoverList || [0, 1, 2, 4];
-  list.forEach(i => {
-    const p = G.planets[i];
-    p.scanned = true; p.discovered = true;
-    G.discovered++;
-    G.res.data += p.data;
-  });
-  G.res.credits = 340; G.res.ore = 18; G.res.crystals = 6; G.earned = 410; G.mined = 23;
-  G.time = 742;
-  list.forEach(i => {
-    const p = G.planets[i];
-    addLog('🪐 Discovered <b>' + p.name + '</b> — ' + p.type + '. +' + p.data + ' survey data.', 'good');
-  });
-  addLog('⛏️ Mined 12 Titanium in the inner belt.', 'info');
-  addLog('💎 Recovered 3 Xenocrystals from a crystal asteroid.', 'good');
-  addLog('🛰️ Salvaged Derelict “Kestrel” — +60 cr, +5 data.', 'good');
-  updateHUD();
-}
-function setupScene(name) {
-  G.sceneMode = name;
-  resetGame();
-  if (name === 'explore') {
-    seedMidGame();
-    G.ship.x = 980; G.ship.y = -180; G.ship.angle = -0.6; G.ship.vx = 30; G.ship.vy = 12;
-  } else if (name === 'scan') {
-    seedMidGame([1, 2, 4]); // Aurelia (planet 0) stays undiscovered so the scan is real
-    const p = G.planets[0]; // Aurelia, unscanned in this scene
-    // Aurelia's orbit position is recomputed each frame from its angle;
-    // put the ship ~170px off the planet so the scan ring reads clearly.
-    p.angle = Math.atan2(-100, 1150);
-    p.x = Math.cos(p.angle) * p.orbit; p.y = Math.sin(p.angle) * p.orbit;
-    G.ship.x = p.x + 165; G.ship.y = p.y + 55;
-    G.ship.angle = Math.atan2(p.y - G.ship.y, p.x - G.ship.x);
-    G.ship.vx = 0; G.ship.vy = 0;
-    G.scan = { target: { kind: 'planet', obj: p }, progress: 0.55 };
-    updateHUD();
-  } else if (name === 'mine') {
-    seedMidGame();
-    G.demoFire = true; // attract-mode: the ship auto-fires at the nearest asteroid
-    G.ship.x = 1300; G.ship.y = 1250; G.ship.angle = -2.2;
-    // dense asteroid pocket around the ship + a laser in flight + pickups
-    for (let i = 0; i < 14; i++) {
-      const a = makeAsteroid(G.ship.x + rand(-320, 320), G.ship.y + rand(-260, 260));
-      G.asteroids.push(a);
-    }
-    for (let i = 0; i < 6; i++) spawnPickup(G.ship.x + rand(-180, 180), G.ship.y + rand(-140, 140), i % 3 === 0 ? 'crystal' : 'ore');
-    burst(G.ship.x - 260, G.ship.y - 160, '#ffb37a', 18, 140, 0.9, 3);
-    burst(G.ship.x - 200, G.ship.y - 120, '#c07bff', 12, 120, 0.9, 3);
-  } else if (name === 'station') {
-    seedMidGame();
-    G.ship.x = G.station.x + 120; G.ship.y = G.station.y + 40;
-    G.mode = 'docked';
-    refreshStation();
-    document.getElementById('station-screen').classList.remove('hidden');
-    document.getElementById('start-screen').classList.add('hidden');
-  }
-  if (name && name !== 'station') {
-    G.mode = 'playing';
-    document.getElementById('start-screen').classList.add('hidden');
-  }
-  G.cam.x = G.ship.x; G.cam.y = G.ship.y;
-}
-// ---------------- pause ----------------
-function togglePause() {
-  if (G.mode === 'playing') {
-    G.mode = 'paused';
-    document.getElementById('pause-screen').classList.remove('hidden');
-  } else if (G.mode === 'paused') {
-    G.mode = 'playing';
-    document.getElementById('pause-screen').classList.add('hidden');
+function checkWin() {
+  if (Game.mode !== "playing") return;
+  if (Game.surveyed >= 7 && Game.oreDelivered >= 100 && Ship.dockedAt && Ship.dockedAt.home) {
+    Game.mode = "won";
+    Game.score += 500 + Math.floor(Game.timeLeft);
+    Sound.win();
+    addLog("MISSION COMPLETE: all 7 planets surveyed and 100 ore delivered home.");
   }
 }
+function endGameLost(reason) {
+  if (Game.mode !== "playing") return;
+  Game.mode = "lost";
+  Game.loseReason = reason;
+  Sound.lose();
+  spawnExplosion(Ship.x, Ship.y, "#ff6a4a");
+  addLog("EXPEDITION LOST: " + reason);
+}
 
-// ---------------- update ----------------
-function update(dt) {
-  if (G.mode !== 'playing') return;
-  G.time += dt;
-  const s = G.ship;
-  if (s.invuln > 0) s.invuln -= dt;
-  if (G.scanCooldown > 0) G.scanCooldown -= dt;
-
-  // planets orbit the star
-  for (const p of G.planets) {
-    p.angle += p.speed * dt;
-    p.x = Math.cos(p.angle) * p.orbit;
-    p.y = Math.sin(p.angle) * p.orbit;
+// ---------- Ship physics + per-frame update ----------
+function updateShip(dt) {
+  if (Ship.dockedAt) {
+    Ship.fireCooldown = Math.max(0, Ship.fireCooldown - dt);
+    Ship.scanCooldown = Math.max(0, Ship.scanCooldown - dt);
+    Ship.mineCooldown = Math.max(0, Ship.mineCooldown - dt);
+    return;
   }
-  G.station.angle += dt * 0.25;
-
-  // --- input: rotation / thrust ---
-  const thrustPow = 260 * (1 + G.upgrades.engine * 0.25);
-  let thrusting = false;
-  if (keys['KeyA'] || keys['ArrowLeft']) s.angle -= 3.4 * dt;
-  if (keys['KeyD'] || keys['ArrowRight']) s.angle += 3.4 * dt;
-  if ((keys['KeyW'] || keys['ArrowUp']) && s.fuel > 0) {
-    s.vx += Math.cos(s.angle) * thrustPow * dt;
-    s.vy += Math.sin(s.angle) * thrustPow * dt;
-    s.fuel = Math.max(0, s.fuel - 5 * dt);
-    thrusting = true;
-    if (Math.random() < 0.7) {
-      const bx = s.x - Math.cos(s.angle) * 18, by = s.y - Math.sin(s.angle) * 18;
-      G.particles.push({ x: bx, y: by, vx: -Math.cos(s.angle) * 90 + rand(-15, 15), vy: -Math.sin(s.angle) * 90 + rand(-15, 15), life: rand(0.2, 0.45), maxLife: 0.45, size: rand(1.5, 3.5), color: Math.random() < 0.5 ? '#5eeaff' : '#ffb84d' });
+  // Steering.
+  if (Keys.left) Ship.angle -= 3.4 * dt;
+  if (Keys.right) Ship.angle += 3.4 * dt;
+  // Thrust costs fuel; braking is free but slow.
+  Ship.thrusting = false;
+  if (Keys.up && Ship.fuel > 0) {
+    const acc = 150;
+    Ship.vx += Math.cos(Ship.angle) * acc * dt;
+    Ship.vy += Math.sin(Ship.angle) * acc * dt;
+    Ship.fuel = Math.max(0, Ship.fuel - 5.5 * dt);
+    Ship.thrusting = true;
+    if (Math.random() < 0.6) {
+      const bx = Ship.x - Math.cos(Ship.angle) * 16;
+      const by = Ship.y - Math.sin(Ship.angle) * 16;
+      Particles.push({
+        x: bx, y: by,
+        vx: -Math.cos(Ship.angle) * 60 + rand(-12, 12),
+        vy: -Math.sin(Ship.angle) * 60 + rand(-12, 12),
+        life: 0.35, maxLife: 0.35, color: pick(["#ffb347", "#ff7a3c", "#ffe9a8"]), r: rand(2, 4)
+      });
     }
   }
-  if (keys['KeyS'] || keys['ArrowDown']) { s.vx *= Math.pow(0.12, dt); s.vy *= Math.pow(0.12, dt); }
-  s.thrusting = thrusting;
-
-  // --- autopilot to waypoint ---
-  if (mouse.clicked) {
-    mouse.clicked = false;
-    const wx = G.cam.x - W / 2 + mouse.cx, wy = G.cam.y - H / 2 + mouse.cy;
-    G.waypoint = { x: wx, y: wy };
-    toast('📍 Waypoint set — press T for autopilot');
+  if (Keys.down) {
+    Ship.vx *= Math.pow(0.12, dt);
+    Ship.vy *= Math.pow(0.12, dt);
   }
-  if (keys['KeyT'] && G.waypoint) { G.autopilot = !G.autopilot; keys['KeyT'] = false; toast(G.autopilot ? '🤖 Autopilot ON' : '🤖 Autopilot OFF'); }
-  if (G.autopilot && G.waypoint) {
-    const d = dist(s.x, s.y, G.waypoint.x, G.waypoint.y);
-    if (d < 60) { G.autopilot = false; G.waypoint = null; toast('📍 Waypoint reached'); }
-    else {
-      const want = Math.atan2(G.waypoint.y - s.y, G.waypoint.x - s.x);
-      s.angle += clamp(angDiff(s.angle, want), -2.2 * dt, 2.2 * dt);
-      if (Math.abs(angDiff(s.angle, want)) < 0.5 && s.fuel > 0) {
-        s.vx += Math.cos(s.angle) * thrustPow * 0.8 * dt;
-        s.vy += Math.sin(s.angle) * thrustPow * 0.8 * dt;
-        s.fuel = Math.max(0, s.fuel - 4 * dt);
-        s.thrusting = true;
-      }
+  // Gentle drag so the ship drifts, never stops dead.
+  Ship.vx *= Math.pow(0.55, dt);
+  Ship.vy *= Math.pow(0.55, dt);
+  const speed = Math.sqrt(Ship.vx * Ship.vx + Ship.vy * Ship.vy);
+  if (speed > 260) {
+    Ship.vx = Ship.vx / speed * 260;
+    Ship.vy = Ship.vy / speed * 260;
+  }
+  Ship.x += Ship.vx * dt;
+  Ship.y += Ship.vy * dt;
+  // World edge: soft bounce, keeps the ship inside the sector.
+  if (Ship.x < 30) { Ship.x = 30; Ship.vx = Math.abs(Ship.vx) * 0.5; }
+  if (Ship.x > WORLD_W - 30) { Ship.x = WORLD_W - 30; Ship.vx = -Math.abs(Ship.vx) * 0.5; }
+  if (Ship.y < 30) { Ship.y = 30; Ship.vy = Math.abs(Ship.vy) * 0.5; }
+  if (Ship.y > WORLD_H - 30) { Ship.y = WORLD_H - 30; Ship.vy = -Math.abs(Ship.vy) * 0.5; }
+  // Cooldowns.
+  Ship.fireCooldown = Math.max(0, Ship.fireCooldown - dt);
+  Ship.scanCooldown = Math.max(0, Ship.scanCooldown - dt);
+  Ship.mineCooldown = Math.max(0, Ship.mineCooldown - dt);
+  Ship.invulnerable = Math.max(0, Ship.invulnerable - dt);
+  // Fire a bolt.
+  if (Keys.fire && Ship.fireCooldown <= 0) {
+    Ship.fireCooldown = 0.28;
+    Bullets.push({
+      x: Ship.x + Math.cos(Ship.angle) * 20,
+      y: Ship.y + Math.sin(Ship.angle) * 20,
+      vx: Math.cos(Ship.angle) * 420 + Ship.vx,
+      vy: Math.sin(Ship.angle) * 420 + Ship.vy,
+      life: 0.9
+    });
+    Sound.shot();
+  }
+  // Stranded: out of fuel, far from help, drifting.
+  if (Ship.fuel <= 0 && !nearestStation(220)) {
+    Ship.strandedTimer += dt;
+    if (Ship.strandedTimer > 6) {
+      endGameLost("out of fuel, adrift in the dark between stations.");
+      return;
+    }
+  } else {
+    Ship.strandedTimer = 0;
+  }
+}
+
+// ---------- Collisions with planets, stations and asteroids ----------
+function damageHull(amount, cause) {
+  if (Ship.invulnerable > 0 || Ship.dockedAt) return;
+  Ship.hull -= amount;
+  Ship.invulnerable = 0.8;
+  Game.shake = 8;
+  Sound.hit();
+  spawnParticles(Ship.x, Ship.y, "#ff8a5c", 8, 80);
+  addLog("Hull -" + amount + "% — " + cause + " (hull " + Math.max(0, Math.floor(Ship.hull)) + "%).");
+  if (Ship.hull <= 0) {
+    Ship.hull = 0;
+    endGameLost("hull destroyed by " + cause + ".");
+  }
+}
+function checkCollisions(dt) {
+  if (Ship.dockedAt || Ship.invulnerable > 0) return;
+  for (const p of Planets) {
+    if (dist(Ship.x, Ship.y, p.x, p.y) < p.r + Ship.radius - 2) {
+      // Bounce off the atmosphere instead of sinking in.
+      const a = angleTo(p.x, p.y, Ship.x, Ship.y);
+      Ship.x = p.x + Math.cos(a) * (p.r + Ship.radius);
+      Ship.y = p.y + Math.sin(a) * (p.r + Ship.radius);
+      Ship.vx = Math.cos(a) * 60;
+      Ship.vy = Math.sin(a) * 60;
+      damageHull(6, "a rough brush with " + p.name + "'s atmosphere");
+      return;
     }
   }
-
-  // --- velocity / position / drag ---
-  const sp = Math.hypot(s.vx, s.vy);
-  const maxSp = 420 * (1 + G.upgrades.engine * 0.12);
-  if (sp > maxSp) { s.vx *= maxSp / sp; s.vy *= maxSp / sp; }
-  s.vx *= Math.pow(0.995, dt * 60); s.vy *= Math.pow(0.995, dt * 60);
-  s.x += s.vx * dt; s.y += s.vy * dt;
-  // soft world edge
-  const r = Math.hypot(s.x, s.y);
-  if (r > WORLD_R) { s.x *= WORLD_R / r; s.y *= WORLD_R / r; s.vx *= -0.4; s.vy *= -0.4; toast('⚠️ Edge of the charted sector — turning back'); }
-
-  // --- star radiation + solar scoop ---
-  const dStar = Math.hypot(s.x, s.y);
-  if (dStar < 330) {
-    s.hull -= 3 * dt;
-    if (Math.random() < dt * 2) addLog('☀️ Warning: solar radiation is eating the hull!', 'warn');
-    if (Math.random() < 0.3) burst(s.x + rand(-16, 16), s.y + rand(-16, 16), '#ffb84d', 1, 40, 0.4, 2);
-  } else if (dStar < 480 && s.fuel < s.maxFuel) {
-    s.fuel = Math.min(s.maxFuel, s.fuel + 8 * dt); // solar scoop
-  }
-  if (s.hull <= 0) { shipDestroyed(); return; }
-
-  // --- fire laser ---
-  s.fireCd -= dt;
-  if (keys['Space'] && s.fireCd <= 0) {
-    const dmg = 1 + G.upgrades.laser * 0.4;
-    const cd = 0.22 / (1 + G.upgrades.laser * 0.25);
-    s.fireCd = cd;
-    const nx = s.x + Math.cos(s.angle) * 26, ny = s.y + Math.sin(s.angle) * 26;
-    G.lasers.push({ x: nx, y: ny, vx: Math.cos(s.angle) * 950 + s.vx, vy: Math.sin(s.angle) * 950 + s.vy, life: 0.65, dmg });
-    AudioSys.laser();
-    burst(nx, ny, '#7ef0ff', 3, 60, 0.2, 2);
-  }
-
-  // --- demo attract-mode: auto-fire at nearest asteroid (mine scene) ---
-  if (G.demoFire) {
-    G.demoCd = (G.demoCd || 0) - dt;
-    let best = null, bd = 700;
-    for (const a of G.asteroids) {
-      const d = dist(s.x, s.y, a.x, a.y);
-      if (d < bd) { bd = d; best = a; }
-    }
-    if (best) {
-      const want = Math.atan2(best.y - s.y, best.x - s.x);
-      s.angle += clamp(angDiff(s.angle, want), -3 * dt, 3 * dt);
-      if (G.demoCd <= 0 && Math.abs(angDiff(s.angle, want)) < 0.3) {
-        G.demoCd = 0.34;
-        const dmg = 1 + G.upgrades.laser * 0.4;
-        const nx = s.x + Math.cos(s.angle) * 26, ny = s.y + Math.sin(s.angle) * 26;
-        G.lasers.push({ x: nx, y: ny, vx: Math.cos(s.angle) * 950 + s.vx, vy: Math.sin(s.angle) * 950 + s.vy, life: 0.65, dmg });
-        AudioSys.laser();
-      }
+  for (const s of Stations) {
+    if (dist(Ship.x, Ship.y, s.x, s.y) < s.r + Ship.radius - 4) {
+      const a = angleTo(s.x, s.y, Ship.x, Ship.y);
+      Ship.x = s.x + Math.cos(a) * (s.r + Ship.radius);
+      Ship.y = s.y + Math.sin(a) * (s.r + Ship.radius);
+      Ship.vx = Math.cos(a) * 40;
+      Ship.vy = Math.sin(a) * 40;
+      damageHull(4, "a bump against " + s.name + " — dock with F instead");
+      return;
     }
   }
+  for (const a of Asteroids) {
+    if (dist(Ship.x, Ship.y, a.x, a.y) < a.r + Ship.radius - 2) {
+      const ang = angleTo(a.x, a.y, Ship.x, Ship.y);
+      Ship.x = a.x + Math.cos(ang) * (a.r + Ship.radius);
+      Ship.y = a.y + Math.sin(ang) * (a.r + Ship.radius);
+      Ship.vx = Math.cos(ang) * 90;
+      Ship.vy = Math.sin(ang) * 90;
+      a.vx -= Math.cos(ang) * 12;
+      a.vy -= Math.sin(ang) * 12;
+      damageHull(8, "a collision with an asteroid");
+      return;
+    }
+  }
+}
 
-  // --- lasers ---
-  for (let i = G.lasers.length - 1; i >= 0; i--) {
-    const L = G.lasers[i];
-    L.x += L.vx * dt; L.y += L.vy * dt; L.life -= dt;
-    let dead = L.life <= 0;
+// ---------- Drones: patrol, chase, touch damage ----------
+function updateDrones(dt) {
+  for (const d of Drones) {
+    d.touchCooldown = Math.max(0, d.touchCooldown - dt);
+    d.wobble += dt;
+    const dShip = dist(d.x, d.y, Ship.x, Ship.y);
+    if (Game.mode === "playing" && !Ship.dockedAt && dShip < 380) {
+      d.state = "chase";
+      const a = angleTo(d.x, d.y, Ship.x, Ship.y);
+      d.angle = a;
+      d.vx = lerp(d.vx, Math.cos(a) * 105, dt * 2);
+      d.vy = lerp(d.vy, Math.sin(a) * 105, dt * 2);
+    } else {
+      d.state = "patrol";
+      const a = d.wobble * 0.6;
+      d.vx = lerp(d.vx, Math.cos(a) * 45, dt);
+      d.vy = lerp(d.vy, Math.sin(a) * 45, dt);
+    }
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    d.x = clamp(d.x, 40, WORLD_W - 40);
+    d.y = clamp(d.y, 40, WORLD_H - 40);
+    // Touch damage with a cooldown so one bump is not a death sentence.
+    if (Game.mode === "playing" && !Ship.dockedAt && dShip < d.r + Ship.radius && d.touchCooldown <= 0) {
+      d.touchCooldown = 1.2;
+      damageHull(10, "a void drone's claws");
+      const a = angleTo(d.x, d.y, Ship.x, Ship.y);
+      Ship.vx += Math.cos(a) * 130;
+      Ship.vy += Math.sin(a) * 130;
+    }
+  }
+}
+
+// ---------- Bullets vs drones and asteroids ----------
+function updateBullets(dt) {
+  for (let i = Bullets.length - 1; i >= 0; i--) {
+    const b = Bullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.life -= dt;
+    let dead = b.life <= 0 || b.x < 0 || b.x > WORLD_W || b.y < 0 || b.y > WORLD_H;
     if (!dead) {
-      for (let j = G.asteroids.length - 1; j >= 0; j--) {
-        const a = G.asteroids[j];
-        if (dist(L.x, L.y, a.x, a.y) < a.r + 4) {
-          a.hp -= L.dmg; dead = true;
-          burst(L.x, L.y, '#ffd27e', 6, 120, 0.35, 2);
-          if (a.hp <= 0) explodeAsteroid(a, j);
+      for (let j = Drones.length - 1; j >= 0; j--) {
+        const d = Drones[j];
+        if (dist(b.x, b.y, d.x, d.y) < d.r + 4) {
+          d.hp -= 15;
+          dead = true;
+          spawnParticles(b.x, b.y, "#ff5c5c", 6, 70);
+          if (d.hp <= 0) {
+            spawnExplosion(d.x, d.y, "#ff5c5c");
+            Game.credits += 15;
+            Game.score += 60;
+            Game.stats.dronesDown++;
+            addLog("Void drone destroyed! Salvage +15 credits.");
+            flash("Drone destroyed — salvage +15 credits.");
+            Sound.beep(150, 0.3, "sawtooth", 0.09);
+            Drones.splice(j, 1);
+          }
           break;
         }
       }
     }
-    if (dead) G.lasers.splice(i, 1);
-  }
-
-  // --- asteroids drift + collide with ship ---
-  for (const a of G.asteroids) {
-    a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.rotSp * dt;
-    const d = dist(s.x, s.y, a.x, a.y);
-    if (d < a.r + 16 && s.invuln <= 0) {
-      const dmg = clamp(Math.hypot(s.vx - a.vx, s.vy - a.vy) * 0.09, 6, 26);
-      s.hull -= dmg; s.invuln = 1.0; G.shake = 14;
-      const nx = (s.x - a.x) / (d || 1), ny = (s.y - a.y) / (d || 1);
-      s.vx += nx * 160; s.vy += ny * 160;
-      burst(s.x, s.y, '#ff5d73', 14, 160, 0.6, 3);
-      AudioSys.hurt();
-      document.getElementById('dmgflash').style.opacity = 1;
-      setTimeout(() => { document.getElementById('dmgflash').style.opacity = 0; }, 130);
-      addLog('💥 Hull hit by asteroid! -' + Math.round(dmg) + ' hull.', 'warn');
-      if (s.hull <= 0) { shipDestroyed(); return; }
+    if (!dead) {
+      for (const a of Asteroids) {
+        if (dist(b.x, b.y, a.x, a.y) < a.r) {
+          dead = true;
+          spawnParticles(b.x, b.y, "#c9a86a", 5, 60);
+          break;
+        }
+      }
     }
+    if (dead) Bullets.splice(i, 1);
   }
-
-  // --- pickups magnet + collect ---
-  for (let i = G.pickups.length - 1; i >= 0; i--) {
-    const p = G.pickups[i];
-    p.t += dt;
-    const d = dist(s.x, s.y, p.x, p.y);
-    if (d < 190) { const pull = 420 * (1 - d / 220); p.vx += (s.x - p.x) / (d || 1) * pull * dt; p.vy += (s.y - p.y) / (d || 1) * pull * dt; }
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.vy *= 0.98;
-    if (d < 26) {
-      if (p.kind === 'ore') { G.res.ore++; toast('⛏️ +1 Titanium'); }
-      else if (p.kind === 'crystal') { G.res.crystals++; toast('💎 +1 Xenocrystal'); }
-      else { s.fuel = Math.min(s.maxFuel, s.fuel + 18); toast('⛽ +18 Fuel'); }
-      AudioSys.pickup();
-      burst(p.x, p.y, p.kind === 'crystal' ? '#c07bff' : p.kind === 'fuel' ? '#37e0a0' : '#ffb37a', 6, 80, 0.4, 2);
-      G.pickups.splice(i, 1);
-    }
-  }
-
-  // --- scanning ---
-  if (keys['KeyE'] && !G.scan && G.scanCooldown <= 0) {
-    const t = nearestScannable();
-    if (t) { startScan(t); G.scanCooldown = 0.4; }
-    else if (dist(s.x, s.y, G.station.x, G.station.y) < 240) { dock(); G.scanCooldown = 0.4; }
-  }
-  if (G.scan) {
-    const t = G.scan.target;
-    const tx = t.kind === 'planet' ? t.obj.x : t.obj.x, ty = t.kind === 'planet' ? t.obj.y : t.obj.y;
-    const range = 240 + G.upgrades.scanner * 90;
-    const d = dist(s.x, s.y, tx, ty) - (t.kind === 'planet' ? t.obj.size : 0);
-    if (d > range + 40) { G.scan = null; toast('📡 Scan interrupted — out of range'); }
-    else {
-      G.scan.progress += dt / 2.6;
-      if (Math.random() < dt * 6) AudioSys.scanTick(G.scan.progress);
-      if (Math.random() < dt * 8) burst(tx + rand(-30, 30), ty + rand(-30, 30), '#7ef0ff', 1, 30, 0.5, 2);
-      if (G.scan.progress >= 1) finishScan();
-    }
-  }
-
-  // --- particles ---
-  for (let i = G.particles.length - 1; i >= 0; i--) {
-    const p = G.particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-    p.vx *= 0.985; p.vy *= 0.985;
-    if (p.life <= 0) G.particles.splice(i, 1);
-  }
-
-  // --- camera ---
-  const tx = s.x - W / 2, ty = s.y - H / 2;
-  G.cam.x = lerp(G.cam.x, tx, 1 - Math.pow(0.001, dt));
-  G.cam.y = lerp(G.cam.y, ty, 1 - Math.pow(0.001, dt));
-  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 40);
-
-  updateHUD();
-  updatePlanetCard();
-}
-function shipDestroyed() {
-  const s = G.ship;
-  burst(s.x, s.y, '#ff5d73', 60, 260, 1.2, 4);
-  burst(s.x, s.y, '#ffb84d', 40, 200, 1.0, 3);
-  AudioSys.explode();
-  G.res.credits = Math.floor(G.res.credits * 0.75);
-  G.res.ore = Math.floor(G.res.ore * 0.75);
-  G.res.crystals = Math.floor(G.res.crystals * 0.75);
-  G.mode = 'dead';
-  addLog('💥 The Vagabond was destroyed. Rescue drone recovered the pod.', 'warn');
-  document.getElementById('dead-screen').classList.remove('hidden');
-  updateHUD();
-}
-function respawn() {
-  const s = G.ship;
-  s.x = G.station.x + 150; s.y = G.station.y + 60; s.vx = 0; s.vy = 0; s.angle = -Math.PI / 2;
-  s.hull = s.maxHull; s.fuel = s.maxFuel; s.invuln = 2;
-  G.scan = null; G.waypoint = null; G.autopilot = false;
-  G.cam.x = s.x; G.cam.y = s.y;
-  G.mode = 'playing';
-  document.getElementById('dead-screen').classList.add('hidden');
-  addLog('🛟 Back at Helios Gate. Hull and tanks restored.', 'good');
-  updateHUD();
 }
 
-// ---------------- planet info card ----------------
-function updatePlanetCard() {
-  const card = document.getElementById('planetcard');
-  const s = G.ship;
-  let near = null, nd = 1e9;
-  for (const p of G.planets) {
-    const d = dist(s.x, s.y, p.x, p.y) - p.size;
-    if (d < 420 && d < nd) { nd = d; near = p; }
+// ---------- Asteroids drift, comets streak, derelicts wait ----------
+function updateWorld(dt) {
+  for (const a of Asteroids) {
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    a.rot += a.spin * dt;
+    if (a.x < 40) { a.x = 40; a.vx = Math.abs(a.vx); }
+    if (a.x > WORLD_W - 40) { a.x = WORLD_W - 40; a.vx = -Math.abs(a.vx); }
+    if (a.y < 40) { a.y = 40; a.vy = Math.abs(a.vy); }
+    if (a.y > WORLD_H - 40) { a.y = WORLD_H - 40; a.vy = -Math.abs(a.vy); }
   }
-  if (!near) { card.style.display = 'none'; }
-  else {
-    card.style.display = 'block';
-    document.getElementById('pc-type').textContent = near.type + (near.discovered ? ' · CHARTED ✓' : ' · UNCHARTED');
-    document.getElementById('pc-name').textContent = near.discovered ? near.name : '??? — Unknown World';
-    document.getElementById('pc-desc').textContent = near.discovered ? near.desc + ' Rich in ' + near.resource + '.' : 'An uncharted world. Fly close and press E to scan it.';
-    const scanning = G.scan && G.scan.target.kind === 'planet' && G.scan.target.obj === near;
-    document.getElementById('scanfill').style.width = (scanning ? G.scan.progress * 100 : near.scanned ? 100 : 0) + '%';
-    document.getElementById('pc-status').textContent = scanning ? '📡 SCANNING… ' + Math.floor(G.scan.progress * 100) + '%' : near.scanned ? '✓ Survey complete — +' + near.data + ' data' : 'Press E to scan';
-  }
-  // prompt (independent of the card)
-  const nearStation = dist(s.x, s.y, G.station.x, G.station.y) < 240;
-  if (G.scan) setPrompt('');
-  else if (near && !near.scanned) setPrompt('Press <b>E</b> to SCAN this world');
-  else if (nearStation) setPrompt('Press <b>E</b> to DOCK at Helios Gate');
-  else setPrompt('');
-}
-// ---------------- rendering ----------------
-function drawStarfield() {
-  const t = G.time;
-  for (const layer of G.stars) {
-    const ox = (G.cam.x * layer.f) % 1600, oy = (G.cam.y * layer.f) % 1600;
-    for (const st of layer.pts) {
-      let x = st.x - ox, y = st.y - oy;
-      if (x < 0) x += 1600; if (y < 0) y += 1600;
-      if (x > W || y > H) continue;
-      const a = 0.45 + 0.4 * Math.sin(t * st.sp + st.tw);
-      ctx.globalAlpha = a;
-      ctx.fillStyle = '#cfe4ff';
-      ctx.beginPath(); ctx.arc(x, y, st.r, 0, TAU); ctx.fill();
+  for (const c of Comets) {
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.trail.push({ x: c.x, y: c.y });
+    if (c.trail.length > 14) c.trail.shift();
+    if (c.x < -60 || c.x > WORLD_W + 60 || c.y < -60 || c.y > WORLD_H + 60) {
+      // Wrap the comet to the opposite edge for an endless sky.
+      c.x = c.vx > 0 ? -40 : (c.vx < 0 ? WORLD_W + 40 : rand(200, WORLD_W - 200));
+      c.y = c.vy > 0 ? -40 : (c.vy < 0 ? WORLD_H + 40 : rand(200, WORLD_H - 200));
+      c.trail.length = 0;
     }
+    if (Game.mode === "playing" && !Ship.dockedAt && Ship.invulnerable <= 0 &&
+        dist(Ship.x, Ship.y, c.x, c.y) < c.r + Ship.radius) {
+      damageHull(9, "a comet strike");
+    }
+  }
+  for (const p of Planets) {
+    p.spin += dt * 0.05;
+    p.scanPulse = Math.max(0, p.scanPulse - dt * 0.7);
+  }
+  for (const w of Derelicts) w.blink += dt;
+  // Salvage a wreck by flying close to it.
+  const wreck = nearestDerelict(60);
+  if (wreck && Game.mode === "playing" && !Ship.dockedAt) {
+    wreck.looted = true;
+    const gain = wreck.name.indexOf("Small Hours") >= 0 ? 25 : (wreck.name.indexOf("Lantern") >= 0 ? 20 : 15);
+    Game.credits += gain;
+    Game.score += 40;
+    addLog(wreck.name + ": " + wreck.lore);
+    flash("Salvaged " + wreck.name + " — +" + gain + " credits.");
+    Sound.dock();
+  }
+}
+
+// ---------- Particles and rings ----------
+function updateEffects(dt) {
+  for (let i = Particles.length - 1; i >= 0; i--) {
+    const p = Particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= Math.pow(0.4, dt);
+    p.vy *= Math.pow(0.4, dt);
+    p.life -= dt;
+    if (p.life <= 0) Particles.splice(i, 1);
+  }
+  for (let i = Rings.length - 1; i >= 0; i--) {
+    const r = Rings[i];
+    r.life -= dt;
+    r.r = lerp(r.maxR, 6, Math.max(0, r.life / r.maxLife));
+    if (r.life <= 0) Rings.splice(i, 1);
+  }
+  Game.shake = Math.max(0, Game.shake - dt * 22);
+  Game.messageTimer = Math.max(0, Game.messageTimer - dt);
+}
+
+// ---------- Master update ----------
+function update(dt) {
+  if (Game.mode !== "playing") return;
+  Game.elapsed += dt;
+  Game.timeLeft -= dt;
+  if (Game.timeLeft <= 0) {
+    Game.timeLeft = 0;
+    endGameLost("the 10-minute expedition window closed.");
+    return;
+  }
+  // Low-fuel and low-time warnings, once per threshold crossing.
+  if (Ship.fuel > 0 && Ship.fuel < 20 && !Game.warnedFuel) {
+    Game.warnedFuel = true;
+    addLog("WARNING: fuel below 20%. Find a station — thrust is expensive.");
+    flash("LOW FUEL — find a station!");
+  }
+  if (Ship.fuel >= 25) Game.warnedFuel = false;
+  if (Game.timeLeft < 120 && !Game.warnedTime) {
+    Game.warnedTime = true;
+    addLog("WARNING: under 2 minutes left on the expedition window.");
+    flash("Under 2 minutes left!");
+  }
+  updateShip(dt);
+  if (Game.mode !== "playing") return;
+  checkCollisions(dt);
+  updateDrones(dt);
+  updateBullets(dt);
+  updateWorld(dt);
+  updateEffects(dt);
+  updateCamera();
+  // Passive trickle: surveyed charts earn a little standing credit over time.
+  Game.score += dt * 0.5;
+}
+
+// ============================================================
+//  RENDERING
+// ============================================================
+function drawBackground() {
+  ctx.fillStyle = "#04060d";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.save();
+  if (Game.shake > 0) ctx.translate(rand(-Game.shake, Game.shake) * 0.5, rand(-Game.shake, Game.shake) * 0.5);
+  ctx.translate(-Camera.x, -Camera.y);
+  // Nebulae: big soft colour washes.
+  for (const n of Nebulae) {
+    const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+    g.addColorStop(0, n.color);
+    g.addColorStop(1, "rgba(4,6,13,0)");
+    ctx.globalAlpha = n.alpha;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // nebula, parallax
-  const nx = ((-G.cam.x * 0.18) % 1400 + 1400) % 1400, ny = ((-G.cam.y * 0.18) % 1400 + 1400) % 1400;
-  ctx.globalAlpha = 0.9;
-  ctx.drawImage(G.nebula, nx - 1400, ny - 1400);
-  ctx.drawImage(G.nebula, nx, ny - 1400);
-  ctx.drawImage(G.nebula, nx - 1400, ny);
-  ctx.drawImage(G.nebula, nx, ny);
+  // Stars with a slow twinkle.
+  const t = Game.elapsed;
+  for (const s of Stars) {
+    const tw = 0.55 + 0.45 * Math.sin(t * s.speed + s.tw);
+    ctx.globalAlpha = tw;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.globalAlpha = 1;
-}
-function drawPlanet(p) {
-  const sx = p.x - G.cam.x, sy = p.y - G.cam.y;
-  if (sx < -220 || sx > W + 220 || sy < -220 || sy > H + 220) return;
-  // orbit path
-  ctx.strokeStyle = 'rgba(126,240,255,0.07)';
-  ctx.beginPath(); ctx.arc(-G.cam.x, -G.cam.y, p.orbit, 0, TAU); ctx.stroke();
-  // glow
-  const g = ctx.createRadialGradient(sx, sy, p.size * 0.4, sx, sy, p.size * 2.1);
-  g.addColorStop(0, p.glow + '44'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(sx, sy, p.size * 2.1, 0, TAU); ctx.fill();
-  // rings for gas giant
-  if (p.ring) {
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.4);
-    ctx.strokeStyle = 'rgba(232,201,143,0.55)'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.7, p.size * 0.42, 0, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(232,201,143,0.28)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.95, p.size * 0.5, 0, 0, TAU); ctx.stroke();
-    ctx.restore();
-  }
-  // body: lit from the star (origin)
-  const la = Math.atan2(-p.y, -p.x);
-  const lx = Math.cos(la), ly = Math.sin(la);
-  const bg = ctx.createRadialGradient(sx + lx * p.size * 0.45, sy + ly * p.size * 0.45, p.size * 0.1, sx, sy, p.size);
-  bg.addColorStop(0, p.c1); bg.addColorStop(0.55, p.c1); bg.addColorStop(1, p.c2);
-  ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.arc(sx, sy, p.size, 0, TAU); ctx.fill();
-  // surface blobs
-  ctx.save();
-  ctx.beginPath(); ctx.arc(sx, sy, p.size, 0, TAU); ctx.clip();
-  for (const b of p.blobs) {
-    const bx = sx + Math.cos(b.a) * b.r * p.size, by = sy + Math.sin(b.a) * b.r * p.size;
-    ctx.fillStyle = b.l ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.20)';
-    ctx.beginPath(); ctx.arc(bx, by, b.s * p.size, 0, TAU); ctx.fill();
-  }
-  // terminator shadow (night side away from star)
-  const sh = ctx.createLinearGradient(sx - lx * p.size, sy - ly * p.size, sx + lx * p.size, sy + ly * p.size);
-  sh.addColorStop(0, 'rgba(0,0,10,0.55)'); sh.addColorStop(0.55, 'rgba(0,0,10,0)');
-  ctx.fillStyle = sh;
-  ctx.fillRect(sx - p.size, sy - p.size, p.size * 2, p.size * 2);
-  ctx.restore();
-  // atmosphere rim
-  ctx.strokeStyle = p.glow + '66'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(sx, sy, p.size, 0, TAU); ctx.stroke();
-  // label
-  ctx.fillStyle = p.discovered ? '#eafcff' : '#8fb3d9';
-  ctx.font = '600 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(p.discovered ? p.name : '???', sx, sy + p.size + 20);
-  if (!p.discovered) { ctx.font = '11px Segoe UI, sans-serif'; ctx.fillStyle = '#5d7ea6'; ctx.fillText('uncharted', sx, sy + p.size + 36); }
-  // scan ring
-  if (G.scan && G.scan.target.kind === 'planet' && G.scan.target.obj === p) {
-    ctx.strokeStyle = '#7ef0ff'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(sx, sy, p.size + 14 + Math.sin(G.time * 6) * 3, -Math.PI / 2, -Math.PI / 2 + TAU * G.scan.progress); ctx.stroke();
-  }
-}
-function drawStation() {
-  const st = G.station;
-  const sx = st.x - G.cam.x, sy = st.y - G.cam.y;
-  if (sx < -200 || sx > W + 200 || sy < -200 || sy > H + 200) return;
-  ctx.save(); ctx.translate(sx, sy);
-  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 130);
-  g.addColorStop(0, 'rgba(94,234,255,0.20)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 130, 0, TAU); ctx.fill();
-  ctx.rotate(st.angle);
-  ctx.strokeStyle = '#9fd8ef'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(0, 0, st.r, 0, TAU); ctx.stroke();
-  ctx.fillStyle = '#274b6d';
-  for (let i = 0; i < 4; i++) {
-    ctx.save(); ctx.rotate(i * Math.PI / 2);
-    ctx.fillRect(-7, -st.r - 16, 14, 22);
-    ctx.restore();
-  }
-  ctx.rotate(-st.angle);
-  ctx.fillStyle = '#cfe9ff';
-  ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#ff9ecf';
-  ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = '#eafcff'; ctx.font = '600 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('HELIOS GATE', sx, sy + st.r + 34);
-  ctx.fillStyle = '#5d7ea6'; ctx.font = '11px Segoe UI, sans-serif';
-  ctx.fillText('dock with E', sx, sy + st.r + 50);
-}
-function drawAsteroid(a) {
-  const sx = a.x - G.cam.x, sy = a.y - G.cam.y;
-  if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) return;
-  ctx.save(); ctx.translate(sx, sy); ctx.rotate(a.rot);
-  ctx.beginPath();
-  for (let i = 0; i < a.verts.length; i++) {
-    const ang = i / a.verts.length * TAU, rr = a.r * a.verts[i];
-    if (i === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-    else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-  }
-  ctx.closePath();
-  ctx.fillStyle = a.crystal ? '#5a3a7d' : '#6b5a49';
-  ctx.fill();
-  ctx.strokeStyle = a.crystal ? '#c07bff' : '#9a8a76'; ctx.lineWidth = 1.5; ctx.stroke();
-  if (a.crystal) {
-    ctx.fillStyle = '#d9a5ff';
-    ctx.beginPath(); ctx.moveTo(0, -a.r * 0.5); ctx.lineTo(a.r * 0.28, a.r * 0.3); ctx.lineTo(-a.r * 0.28, a.r * 0.3); ctx.closePath(); ctx.fill();
-  } else {
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath(); ctx.arc(-a.r * 0.3, -a.r * 0.2, a.r * 0.22, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(a.r * 0.35, a.r * 0.3, a.r * 0.16, 0, TAU); ctx.fill();
-  }
-  ctx.restore();
-}
-function drawShip() {
-  const s = G.ship;
-  const sx = s.x - G.cam.x, sy = s.y - G.cam.y;
-  ctx.save(); ctx.translate(sx, sy); ctx.rotate(s.angle);
-  if (s.invuln > 0 && Math.floor(G.time * 12) % 2 === 0) ctx.globalAlpha = 0.35;
-  // engine flame
-  if (s.thrusting) {
-    const fl = 16 + Math.random() * 14;
-    const fg = ctx.createLinearGradient(-14, 0, -14 - fl, 0);
-    fg.addColorStop(0, 'rgba(255,200,80,0.95)'); fg.addColorStop(0.5, 'rgba(255,110,60,0.75)'); fg.addColorStop(1, 'rgba(255,80,40,0)');
-    ctx.fillStyle = fg;
-    ctx.beginPath(); ctx.moveTo(-13, -6); ctx.lineTo(-14 - fl, 0); ctx.lineTo(-13, 6); ctx.closePath(); ctx.fill();
-  }
-  // hull
-  const hg = ctx.createLinearGradient(-18, 0, 22, 0);
-  hg.addColorStop(0, '#3d6f9e'); hg.addColorStop(0.6, '#9fd8ef'); hg.addColorStop(1, '#eafcff');
-  ctx.fillStyle = hg;
-  ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-12, -13); ctx.lineTo(-6, -5); ctx.lineTo(-16, 0); ctx.lineTo(-6, 5); ctx.lineTo(-12, 13); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(234,252,255,0.8)'; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = '#12344f';
-  ctx.beginPath(); ctx.arc(6, 0, 4.5, 0, TAU); ctx.fill();
-  ctx.restore();
-  // waypoint marker
-  if (G.waypoint) {
-    const wx = G.waypoint.x - G.cam.x, wy = G.waypoint.y - G.cam.y;
-    ctx.strokeStyle = '#ffc46b'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(wx, wy, 10 + Math.sin(G.time * 4) * 2, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(wx - 15, wy); ctx.lineTo(wx + 15, wy); ctx.moveTo(wx, wy - 15); ctx.lineTo(wx, wy + 15); ctx.stroke();
-  }
-}
-function drawWorld() {
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#04060f'; ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  if (G.shake > 0) ctx.translate(rand(-G.shake, G.shake) * 0.5, rand(-G.shake, G.shake) * 0.5);
-  drawStarfield();
-  // the star
-  const sunX = -G.cam.x, sunY = -G.cam.y;
-  if (sunX > -500 && sunX < W + 500 && sunY > -500 && sunY < H + 500) {
-    const sg = ctx.createRadialGradient(sunX, sunY, 40, sunX, sunY, 420);
-    sg.addColorStop(0, 'rgba(255,236,170,0.9)'); sg.addColorStop(0.25, 'rgba(255,180,80,0.35)'); sg.addColorStop(1, 'rgba(255,120,40,0)');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, sunY, 420, 0, TAU); ctx.fill();
-    const cg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 210);
-    cg.addColorStop(0, '#fff7d6'); cg.addColorStop(0.7, '#ffb84d'); cg.addColorStop(1, '#ff7a2f');
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(sunX, sunY, 210, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,220,140,0.5)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(sunX, sunY, 212, 0, TAU); ctx.stroke();
-  }
-  for (const p of G.planets) drawPlanet(p);
-  drawStation();
-  for (const d of G.derelicts) {
-    const sx = d.x - G.cam.x, sy = d.y - G.cam.y;
-    if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate(d.angle);
-    ctx.strokeStyle = d.scanned ? '#5d7ea6' : '#ffb37a'; ctx.lineWidth = 2;
-    ctx.strokeRect(-16, -6, 32, 12);
-    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(26, -5); ctx.lineTo(26, 5); ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = d.scanned ? '#5d7ea6' : '#ffb37a'; ctx.font = '11px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(d.scanned ? 'salvaged ✓' : 'derelict — scan me', sx, sy + 28);
-  }
-  for (const a of G.asteroids) drawAsteroid(a);
-  // pickups
-  for (const p of G.pickups) {
-    const sx = p.x - G.cam.x, sy = p.y - G.cam.y;
-    const bob = Math.sin(p.t * 4) * 2;
-    ctx.save(); ctx.translate(sx, sy + bob);
-    ctx.fillStyle = p.kind === 'ore' ? '#ffb37a' : p.kind === 'crystal' ? '#d9a5ff' : '#37e0a0';
-    ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
-    ctx.beginPath();
-    if (p.kind === 'crystal') { ctx.moveTo(0, -8); ctx.lineTo(6, 0); ctx.lineTo(0, 8); ctx.lineTo(-6, 0); ctx.closePath(); }
-    else ctx.arc(0, 0, 6, 0, TAU);
-    ctx.fill(); ctx.restore();
-  }
-  // lasers
-  ctx.strokeStyle = '#8ef4ff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.shadowColor = '#5eeaff'; ctx.shadowBlur = 8;
-  for (const L of G.lasers) {
-    ctx.beginPath();
-    ctx.moveTo(L.x - L.vx * 0.02 - G.cam.x, L.y - L.vy * 0.02 - G.cam.y);
-    ctx.lineTo(L.x - G.cam.x, L.y - G.cam.y);
-    ctx.stroke();
-  }
-  ctx.shadowBlur = 0;
+  drawComets();
+  drawPlanets();
+  drawStations();
+  drawDerelicts();
+  drawAsteroids();
+  drawDrones();
+  drawBullets();
+  drawParticles();
   drawShip();
-  // particles
-  for (const p of G.particles) {
-    ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x - G.cam.x, p.y - G.cam.y, p.size, 0, TAU); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
+  drawRings();
   ctx.restore();
 }
+
+function drawComets() {
+  for (const c of Comets) {
+    for (let i = 0; i < c.trail.length; i++) {
+      const p = c.trail[i];
+      ctx.globalAlpha = (i / c.trail.length) * 0.45;
+      ctx.fillStyle = "#9fd8ff";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2 + i * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#e8f6ff";
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7fb8e8";
+    ctx.beginPath();
+    ctx.arc(c.x - 3, c.y - 3, c.r * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawPlanets() {
+  for (const p of Planets) {
+    // Soft atmosphere glow.
+    const glow = ctx.createRadialGradient(p.x, p.y, p.r * 0.7, p.x, p.y, p.r * 1.45);
+    glow.addColorStop(0, p.base + "55");
+    glow.addColorStop(1, "rgba(4,6,13,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    // Body.
+    const g = ctx.createRadialGradient(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.1, p.x, p.y, p.r);
+    g.addColorStop(0, p.land);
+    g.addColorStop(0.55, p.base);
+    g.addColorStop(1, "#0a0d1a");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    // Surface bands and patches, slowly turning.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = p.land;
+    for (let i = 0; i < 3; i++) {
+      const yy = p.y - p.r * 0.5 + i * p.r * 0.5;
+      ctx.beginPath();
+      ctx.ellipse(p.x + Math.sin(p.spin + i * 2) * p.r * 0.3, yy, p.r * 0.7, p.r * 0.14, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.55, p.r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    // Rings for the gas giant.
+    if (p.name === "Kestrel's Veil") {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(-0.35);
+      ctx.strokeStyle = "rgba(220,190,255,0.55)";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r * 1.7, p.r * 0.42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(220,190,255,0.25)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, p.r * 1.95, p.r * 0.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Moons.
+    for (let m = 0; m < p.moons; m++) {
+      const ma = p.spin * (1 + m) + m * 2.4;
+      const mx = p.x + Math.cos(ma) * (p.r + 26 + m * 14);
+      const my = p.y + Math.sin(ma) * (p.r + 26 + m * 14);
+      ctx.fillStyle = "#c8ccd8";
+      ctx.beginPath();
+      ctx.arc(mx, my, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Surveyed badge + scan pulse.
+    if (p.surveyed) {
+      ctx.fillStyle = "#7dff9e";
+      ctx.font = "bold 13px Verdana, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✓ SURVEYED", p.x, p.y - p.r - 12);
+    } else if (p.scanPulse > 0) {
+      ctx.globalAlpha = p.scanPulse;
+      ctx.strokeStyle = "#7fd4ff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + 10 + (1 - p.scanPulse) * 40, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // Name label.
+    ctx.fillStyle = "rgba(223,232,255,0.92)";
+    ctx.font = "bold 13px Verdana, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(p.name, p.x, p.y + p.r + 20);
+    ctx.fillStyle = "rgba(143,163,200,0.9)";
+    ctx.font = "11px Verdana, sans-serif";
+    ctx.fillText(p.kind, p.x, p.y + p.r + 36);
+  }
+}
+
+function drawStations() {
+  for (const s of Stations) {
+    // Docking ring.
+    ctx.strokeStyle = s.home ? "#ffd479" : "#7fd4ff";
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r + 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Spinning station arms.
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(Game.elapsed * 0.25);
+    ctx.fillStyle = "#2a3d63";
+    ctx.fillRect(-s.r - 6, -7, (s.r + 6) * 2, 14);
+    ctx.fillRect(-7, -s.r - 6, 14, (s.r + 6) * 2);
+    ctx.restore();
+    // Core.
+    const g = ctx.createRadialGradient(s.x - 10, s.y - 10, 4, s.x, s.y, s.r * 0.8);
+    g.addColorStop(0, "#e8f2ff");
+    g.addColorStop(0.5, "#5a7fb8");
+    g.addColorStop(1, "#1a2742");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * 0.62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = s.home ? "#ffd479" : "#7fd4ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * 0.62, 0, Math.PI * 2);
+    ctx.stroke();
+    // Blinking beacon.
+    const blink = (Math.sin(Game.elapsed * 3) > 0) ? "#ff5c5c" : "#7a1a1a";
+    ctx.fillStyle = blink;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y - s.r * 0.62, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Label.
+    ctx.fillStyle = s.home ? "#ffd479" : "#9fd8ff";
+    ctx.font = "bold 13px Verdana, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(s.name + (s.home ? "  ★ HOME" : ""), s.x, s.y + s.r + 30);
+    ctx.fillStyle = "rgba(143,163,200,0.9)";
+    ctx.font = "11px Verdana, sans-serif";
+    ctx.fillText(s.kind + " — dock with F", s.x, s.y + s.r + 46);
+  }
+}
+
+function drawDerelicts() {
+  for (const w of Derelicts) {
+    if (w.looted) continue;
+    const blinkOn = Math.sin(w.blink * 2.5) > 0;
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    ctx.rotate(0.5);
+    ctx.fillStyle = "#6a5a44";
+    ctx.fillRect(-20, -6, 40, 12);
+    ctx.fillStyle = "#8c7a5c";
+    ctx.fillRect(-12, -12, 16, 8);
+    ctx.fillStyle = "#3a3226";
+    ctx.fillRect(8, -4, 12, 8);
+    ctx.restore();
+    if (blinkOn) {
+      ctx.fillStyle = "#ffb347";
+      ctx.beginPath();
+      ctx.arc(w.x + 14, w.y - 8, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ffd9a0";
+    ctx.font = "bold 11px Verdana, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(w.name + " — salvage", w.x, w.y + 38);
+  }
+}
+
+function drawAsteroids() {
+  for (const a of Asteroids) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(a.rot);
+    ctx.fillStyle = a.ore > 0 ? "#8c7a5c" : "#5a5348";
+    ctx.beginPath();
+    const spikes = 9;
+    for (let i = 0; i <= spikes; i++) {
+      const ang = (i / spikes) * Math.PI * 2;
+      const rr = a.r * (0.82 + 0.18 * Math.sin(i * 2.7 + a.rot));
+      const px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Ore glints on unmined rocks.
+    if (a.ore > 0) {
+      ctx.fillStyle = "#ffd479";
+      for (let i = 0; i < a.ore; i++) {
+        const ga = i * 2.1 + 0.6;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ga) * a.r * 0.45, Math.sin(ga) * a.r * 0.45, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawDrones() {
+  for (const d of Drones) {
+    // Alert ring while chasing.
+    if (d.state === "chase") {
+      ctx.strokeStyle = "rgba(255,92,92,0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r + 8 + Math.sin(Game.elapsed * 6) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.angle);
+    ctx.fillStyle = "#3a1a24";
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-12, -12);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-12, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#ff5c5c";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+    // Eye.
+    ctx.fillStyle = "#ff2e2e";
+    ctx.beginPath();
+    ctx.arc(d.x + Math.cos(d.angle) * 8, d.y + Math.sin(d.angle) * 8, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Health pips.
+    ctx.fillStyle = "#ff5c5c";
+    for (let i = 0; i < Math.ceil(d.hp / 15); i++) {
+      ctx.fillRect(d.x - 10 + i * 11, d.y - d.r - 12, 9, 3);
+    }
+  }
+}
+
+function drawBullets() {
+  for (const b of Bullets) {
+    ctx.strokeStyle = "#ffe9a8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawParticles() {
+  for (const p of Particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawShip() {
+  if (Ship.dockedAt) return;
+  const blink = Ship.invulnerable > 0 && Math.floor(Game.elapsed * 12) % 2 === 0;
+  ctx.save();
+  ctx.translate(Ship.x, Ship.y);
+  ctx.rotate(Ship.angle);
+  if (!blink) {
+    // Engine flame.
+    if (Ship.thrusting) {
+      const fl = 16 + Math.random() * 10;
+      const g = ctx.createLinearGradient(-14, 0, -14 - fl, 0);
+      g.addColorStop(0, "#ffe9a8");
+      g.addColorStop(0.5, "#ff7a3c");
+      g.addColorStop(1, "rgba(255,122,60,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-13, -6);
+      ctx.lineTo(-14 - fl, 0);
+      ctx.lineTo(-13, 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Hull: a survey skiff with swept wings.
+    ctx.fillStyle = "#c8d4ea";
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(-10, -13);
+    ctx.lineTo(-6, -5);
+    ctx.lineTo(-14, -4);
+    ctx.lineTo(-14, 4);
+    ctx.lineTo(-6, 5);
+    ctx.lineTo(-10, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#5a7fb8";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Gold trim stripe and cockpit.
+    ctx.fillStyle = "#ffd479";
+    ctx.fillRect(-4, -1.5, 12, 3);
+    ctx.fillStyle = "#7fd4ff";
+    ctx.beginPath();
+    ctx.arc(8, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  // Scan-range hint ring when the scanner is ready.
+  if (Game.mode === "playing" && Ship.scanCooldown <= 0 && !Ship.dockedAt) {
+    ctx.strokeStyle = "rgba(127,212,255,0.14)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(Ship.x, Ship.y, 170, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function drawRings() {
+  for (const r of Rings) {
+    ctx.globalAlpha = Math.max(0, r.life / r.maxLife) * 0.8;
+    ctx.strokeStyle = r.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ============================================================
+//  HUD, MINIMAP, LOG, OVERLAYS
+// ============================================================
+function drawBar(x, y, w, h, frac, color, label, text) {
+  ctx.fillStyle = "rgba(5,10,24,0.75)";
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = "#1a2742";
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
+  ctx.strokeStyle = "#3a5a8c";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = "#eaf2ff";
+  ctx.font = "bold 11px Verdana, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(label, x, y - 5);
+  ctx.textAlign = "right";
+  ctx.fillText(text, x + w, y - 5);
+}
+
+function drawHUD() {
+  // Top strip.
+  ctx.fillStyle = "rgba(4,8,20,0.72)";
+  ctx.fillRect(0, 0, VIEW_W, 64);
+  ctx.strokeStyle = "#2a3d63";
+  ctx.beginPath();
+  ctx.moveTo(0, 64);
+  ctx.lineTo(VIEW_W, 64);
+  ctx.stroke();
+  const fuelColor = Ship.fuel < 20 ? "#ff5c5c" : "#ffb347";
+  const hullColor = Ship.hull < 30 ? "#ff5c5c" : "#7dff9e";
+  drawBar(14, 26, 150, 12, Ship.fuel / 100, fuelColor, "FUEL", fmtNum(Ship.fuel) + "%");
+  drawBar(180, 26, 150, 12, Ship.hull / 100, hullColor, "HULL", fmtNum(Ship.hull) + "%");
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 15px Verdana, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("⬡ " + fmtNum(Game.credits) + " cr", 350, 38);
+  ctx.fillStyle = "#eaf2ff";
+  ctx.fillText("⛏ " + fmtNum(Game.oreCarried) + "/120 ore", 470, 38);
+  ctx.fillStyle = Game.surveyed >= 7 ? "#7dff9e" : "#7fd4ff";
+  ctx.fillText("◉ Survey " + Game.surveyed + "/7", 600, 38);
+  ctx.fillStyle = "#eaf2ff";
+  ctx.fillText("▣ Delivered " + Game.oreDelivered + "/100", 720, 38);
+  ctx.fillStyle = Game.timeLeft < 120 ? "#ff8a5c" : "#eaf2ff";
+  ctx.font = "bold 16px Verdana, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("⏱ " + fmtTime(Game.timeLeft), VIEW_W - 14, 38);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#8fa3c8";
+  ctx.font = "11px Verdana, sans-serif";
+  ctx.fillText("SCORE " + fmtNum(Game.score), 14, 56);
+  ctx.fillText("Docked: " + (Ship.dockedAt ? Ship.dockedAt.name + " — F to undock" : "—"), 180, 56);
+  drawMinimap();
+  drawLogPanel();
+  drawPrompt();
+  if (Game.messageTimer > 0) {
+    ctx.globalAlpha = Math.min(1, Game.messageTimer);
+    ctx.fillStyle = "#ffd479";
+    ctx.font = "bold 16px Verdana, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(Game.message, VIEW_W / 2, 92);
+    ctx.globalAlpha = 1;
+  }
+  if (Ship.fuel <= 0 && !Ship.dockedAt && Game.mode === "playing") {
+    ctx.fillStyle = "#ff5c5c";
+    ctx.font = "bold 15px Verdana, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("OUT OF FUEL — drifting! Stranded in " + Math.max(0, 6 - Ship.strandedTimer).toFixed(0) + "s unless a station is near.",
+      VIEW_W / 2, 116);
+  }
+}
+
 function drawMinimap() {
-  const S = 180, sc = S / (WORLD_R * 2 + 400);
-  mctx.clearRect(0, 0, S, S);
-  mctx.fillStyle = '#050a18'; mctx.fillRect(0, 0, S, S);
-  const cx = S / 2, cy = S / 2;
-  mctx.strokeStyle = 'rgba(126,240,255,0.25)';
-  mctx.beginPath(); mctx.arc(cx, cy, WORLD_R * sc, 0, TAU); mctx.stroke();
-  // star
-  mctx.fillStyle = '#ffb84d'; mctx.beginPath(); mctx.arc(cx, cy, 5, 0, TAU); mctx.fill();
-  // station
-  mctx.fillStyle = '#7ef0ff'; mctx.fillRect(cx + G.station.x * sc - 3, cy + G.station.y * sc - 3, 6, 6);
-  // planets
-  for (const p of G.planets) {
-    mctx.fillStyle = p.discovered ? p.glow : '#5d7ea6';
-    mctx.beginPath(); mctx.arc(cx + p.x * sc, cy + p.y * sc, p.discovered ? 4 : 2.5, 0, TAU); mctx.fill();
+  const mw = 168, mh = 118;
+  const mx = VIEW_W - mw - 12, my = 74;
+  const sx = mw / WORLD_W, sy = mh / WORLD_H;
+  ctx.fillStyle = "rgba(4,8,20,0.78)";
+  ctx.fillRect(mx - 1, my - 1, mw + 2, mh + 2);
+  ctx.strokeStyle = "#3a5a8c";
+  ctx.strokeRect(mx - 1, my - 1, mw + 2, mh + 2);
+  ctx.fillStyle = "#8fa3c8";
+  ctx.font = "bold 10px Verdana, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SECTOR MAP", mx + 4, my + 12);
+  for (const p of Planets) {
+    ctx.fillStyle = p.surveyed ? "#7dff9e" : p.base;
+    ctx.beginPath();
+    ctx.arc(mx + p.x * sx, my + p.y * sy, p.surveyed ? 4 : 3.5, 0, Math.PI * 2);
+    ctx.fill();
   }
-  // asteroids (faint)
-  mctx.fillStyle = 'rgba(255,255,255,0.18)';
-  for (const a of G.asteroids) mctx.fillRect(cx + a.x * sc - 1, cy + a.y * sc - 1, 2, 2);
-  // waypoint
-  if (G.waypoint) {
-    mctx.strokeStyle = '#ffc46b'; mctx.beginPath();
-    mctx.arc(cx + G.waypoint.x * sc, cy + G.waypoint.y * sc, 4, 0, TAU); mctx.stroke();
+  for (const s of Stations) {
+    ctx.fillStyle = s.home ? "#ffd479" : "#7fd4ff";
+    ctx.fillRect(mx + s.x * sx - 3, my + s.y * sy - 3, 6, 6);
   }
-  // ship
-  const s = G.ship;
-  mctx.save(); mctx.translate(cx + s.x * sc, cy + s.y * sc); mctx.rotate(s.angle);
-  mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -4); mctx.lineTo(-4, 4); mctx.closePath(); mctx.fill();
-  mctx.restore();
-  // viewport
-  mctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  mctx.strokeRect(cx + (G.cam.x + W / 2) * sc - W * sc / 2, cy + (G.cam.y + H / 2) * sc - H * sc / 2, W * sc, H * sc);
+  for (const w of Derelicts) {
+    if (w.looted) continue;
+    ctx.fillStyle = "#ffb347";
+    ctx.fillRect(mx + w.x * sx - 2, my + w.y * sy - 2, 4, 4);
+  }
+  for (const d of Drones) {
+    ctx.fillStyle = "#ff5c5c";
+    ctx.beginPath();
+    ctx.arc(mx + d.x * sx, my + d.y * sy, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Ship marker with a white ring.
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(mx + Ship.x * sx, my + Ship.y * sy, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(mx + Ship.x * sx, my + Ship.y * sy, 2, 0, Math.PI * 2);
+  ctx.fill();
+  // Viewport rectangle.
+  ctx.strokeStyle = "rgba(223,232,255,0.5)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(mx + Camera.x * sx, my + Camera.y * sy, VIEW_W * sx, VIEW_H * sy);
 }
 
-// ---------------- buttons ----------------
-document.getElementById('launch-btn').onclick = () => {
-  AudioSys.init();
-  AudioSys.click();
-  document.getElementById('start-screen').classList.add('hidden');
-  G.mode = 'playing';
-  addLog('🚀 Vagabond away. Good hunting, pilot.', 'good');
-};
-document.getElementById('resume-btn').onclick = () => { togglePause(); };
-document.getElementById('undock-btn').onclick = () => { AudioSys.click(); undock(); };
-document.getElementById('sell-btn').onclick = () => {
-  const val = G.res.ore * 5 + G.res.crystals * 25;
-  if (val <= 0) { toast('Nothing to sell — mine some asteroids first'); return; }
-  G.res.credits += val; G.earned += val;
-  addLog('💰 Sold cargo for +' + val + ' cr (' + G.res.ore + ' ore, ' + G.res.crystals + ' xtal).', 'good');
-  G.res.ore = 0; G.res.crystals = 0;
-  AudioSys.coin(); refreshStation(); updateHUD();
-};
-document.getElementById('refuel-btn').onclick = () => {
-  if (G.res.credits < 20) return;
-  G.res.credits -= 20; G.ship.fuel = G.ship.maxFuel;
-  AudioSys.coin(); refreshStation(); updateHUD();
-  addLog('⛽ Tanks refuelled. (-20 cr)', 'good');
-};
-document.getElementById('repair-btn').onclick = () => {
-  if (G.res.credits < 15) return;
-  G.res.credits -= 15; G.ship.hull = G.ship.maxHull;
-  AudioSys.coin(); refreshStation(); updateHUD();
-  addLog('🔧 Hull repaired to full. (-15 cr)', 'good');
-};
-document.getElementById('continue-btn').onclick = () => {
-  document.getElementById('complete-screen').classList.add('hidden');
-  G.mode = 'playing';
-};
-document.getElementById('again-btn').onclick = () => {
-  document.getElementById('complete-screen').classList.add('hidden');
-  resetGame(); buildStars();
-  G.mode = 'playing';
-};
-document.getElementById('respawn-btn').onclick = () => { AudioSys.click(); respawn(); };
-
-// ---------------- boot / scenes / main loop ----------------
-function boot() {
-  resetGame();
-  buildStars();
-  const q = new URLSearchParams(location.search);
-  const scene = q.get('scene');
-  if (scene) setupScene(scene);
-  let last = performance.now();
-  function frame(now) {
-    const dt = clamp((now - last) / 1000, 0.001, 0.05);
-    last = now;
-    update(dt);
-    drawWorld();   // also behind the title screen: a live starfield backdrop
-    drawMinimap();
-    requestAnimationFrame(frame);
+function drawLogPanel() {
+  const lx = 12, ly = VIEW_H - 132, lw = 430, lh = 120;
+  ctx.fillStyle = "rgba(4,8,20,0.72)";
+  ctx.fillRect(lx, ly, lw, lh);
+  ctx.strokeStyle = "#2a3d63";
+  ctx.strokeRect(lx, ly, lw, lh);
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 11px Verdana, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SHIP'S LOG — WHAT WAS FOUND", lx + 8, ly + 16);
+  ctx.font = "11.5px Verdana, sans-serif";
+  const lines = Game.log.slice(-5);
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillStyle = i === lines.length - 1 ? "#eaf2ff" : "#9fb0d0";
+    ctx.fillText("› " + lines[i], lx + 8, ly + 36 + i * 17, lw - 16);
   }
-  requestAnimationFrame(frame);
 }
-boot();
+
+function drawPrompt() {
+  if (Game.mode !== "playing" || Ship.dockedAt) return;
+  let text = "";
+  const scan = nearestPlanet(170);
+  const mine = nearestAsteroid(80);
+  const dock = nearestStation(70);
+  const wreck = nearestDerelict(60);
+  if (scan && !scan.planet.surveyed) text = "Press E — SCAN " + scan.planet.name.toUpperCase() + "  (" + scan.planet.kind + ")";
+  else if (scan) text = scan.planet.name + " already surveyed — resource: " + scan.planet.resource;
+  else if (mine) text = "Press M — MINE asteroid  (ore left: " + mine.rock.ore + " × 8)";
+  else if (dock) text = "Press F — DOCK at " + dock.station.name + "  (sell ore · refuel · repair)";
+  else if (wreck) text = "Derelict ahead — fly closer to salvage " + wreck.name;
+  if (!text) return;
+  ctx.font = "bold 14px Verdana, sans-serif";
+  const w = ctx.measureText(text).width + 28;
+  const x = (VIEW_W - w) / 2, y = VIEW_H - 28;
+  ctx.fillStyle = "rgba(4,8,20,0.8)";
+  ctx.fillRect(x, y, w, 26);
+  ctx.strokeStyle = "#7fd4ff";
+  ctx.strokeRect(x, y, w, 26);
+  ctx.fillStyle = "#7fd4ff";
+  ctx.textAlign = "center";
+  ctx.fillText(text, VIEW_W / 2, y + 18);
+  ctx.textAlign = "left";
+}
+
+function panel(x, y, w, h) {
+  ctx.fillStyle = "rgba(4,8,20,0.88)";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "#ffd479";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, w, h);
+}
+
+function drawTitle() {
+  ctx.fillStyle = "rgba(3,5,12,0.55)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(180, 90, 600, 400);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 34px Verdana, sans-serif";
+  ctx.fillText("STARFALL FRONTIER", VIEW_W / 2, 150);
+  ctx.fillStyle = "#7fd4ff";
+  ctx.font = "bold 15px Verdana, sans-serif";
+  ctx.fillText("CHART THE VEIL SECTOR", VIEW_W / 2, 178);
+  ctx.fillStyle = "#dfe8ff";
+  ctx.font = "14px Verdana, sans-serif";
+  const lines = [
+    "You are the surveyor of the skiff Lanternlight, alone in a",
+    "sector no chart has ever finished. Seven planets wait to be",
+    "scanned, asteroids hide ore, wrecks hide stories — and the",
+    "expedition window closes in 10 minutes."
+  ];
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], VIEW_W / 2, 214 + i * 22);
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 14px Verdana, sans-serif";
+  ctx.fillText("MISSION:  survey 7 planets  •  deliver 100 ore to Meridian Gate  •  dock home", VIEW_W / 2, 322);
+  ctx.fillStyle = "#9fb0d0";
+  ctx.font = "13px Verdana, sans-serif";
+  ctx.fillText("W thrust  •  A / D steer  •  E scan  •  M mine  •  Space fire  •  F dock  •  P pause", VIEW_W / 2, 352);
+  ctx.fillText("Fuel is spent on thrust — sell ore at stations to buy more.", VIEW_W / 2, 376);
+  ctx.fillText("Void drones hunt the dark lanes. Keep your hull above zero.", VIEW_W / 2, 398);
+  ctx.fillStyle = "#7dff9e";
+  ctx.font = "bold 18px Verdana, sans-serif";
+  ctx.fillText("Click or press ENTER to launch", VIEW_W / 2, 452);
+  ctx.textAlign = "left";
+}
+
+function drawHelp() {
+  ctx.fillStyle = "rgba(3,5,12,0.6)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(200, 80, 560, 430);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 22px Verdana, sans-serif";
+  ctx.fillText("SURVEYOR'S HANDBOOK", VIEW_W / 2, 122);
+  ctx.fillStyle = "#dfe8ff";
+  ctx.font = "13.5px Verdana, sans-serif";
+  const lines = [
+    "W / ↑ — thrust (burns fuel)        A / D or ← / → — steer",
+    "S / ↓ — brake        Space — fire bolts at void drones",
+    "E — scan a planet inside the faint blue ring",
+    "M — mine a nearby asteroid (+8 ore, hold max 120)",
+    "F — dock at a station: sells ore, refuels, repairs",
+    "",
+    "Win: survey all 7 planets, deliver 100 ore to Meridian",
+    "Gate, and dock there before the 10:00 window ends.",
+    "Lose: hull reaches 0%, time runs out, or you drift",
+    "out of fuel far from any station for 6 seconds.",
+    "",
+    "Ore sells for 3 credits. Fuel costs 1 credit per 2 units.",
+    "Repairs cost 2 credits per 1% hull. Wrecks pay salvage.",
+    "Drones drop 15 credits of salvage when destroyed."
+  ];
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], VIEW_W / 2, 158 + i * 21);
+  ctx.fillStyle = "#7dff9e";
+  ctx.font = "bold 15px Verdana, sans-serif";
+  ctx.fillText("Press H to return to the expedition", VIEW_W / 2, 480);
+  ctx.textAlign = "left";
+}
+
+function drawPaused() {
+  ctx.fillStyle = "rgba(3,5,12,0.6)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(330, 240, 300, 120);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 24px Verdana, sans-serif";
+  ctx.fillText("PAUSED", VIEW_W / 2, 288);
+  ctx.fillStyle = "#dfe8ff";
+  ctx.font = "14px Verdana, sans-serif";
+  ctx.fillText("Press P to resume  •  R to restart", VIEW_W / 2, 322);
+  ctx.textAlign = "left";
+}
+
+function drawEnd(won) {
+  ctx.fillStyle = won ? "rgba(6,20,10,0.62)" : "rgba(24,6,6,0.62)";
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  panel(210, 110, 540, 360);
+  ctx.textAlign = "center";
+  ctx.fillStyle = won ? "#7dff9e" : "#ff8a5c";
+  ctx.font = "bold 30px Verdana, sans-serif";
+  ctx.fillText(won ? "MISSION COMPLETE" : "EXPEDITION LOST", VIEW_W / 2, 168);
+  ctx.fillStyle = "#dfe8ff";
+  ctx.font = "14px Verdana, sans-serif";
+  if (won) {
+    ctx.fillText("All seven planets charted. One hundred ore delivered home.", VIEW_W / 2, 200);
+    ctx.fillText("The Veil Sector finally has a finished map — and your", VIEW_W / 2, 224);
+    ctx.fillText("name is on every page of it.", VIEW_W / 2, 248);
+  } else {
+    const reason = Game.loseReason || "the expedition ended.";
+    ctx.fillText("The Lanternlight is gone — " + reason, VIEW_W / 2, 200);
+    ctx.fillText("The sector keeps its secrets for another surveyor.", VIEW_W / 2, 224);
+  }
+  ctx.fillStyle = "#ffd479";
+  ctx.font = "bold 15px Verdana, sans-serif";
+  ctx.fillText("FINAL SCORE  " + fmtNum(Game.score), VIEW_W / 2, 292);
+  ctx.fillStyle = "#dfe8ff";
+  ctx.font = "13.5px Verdana, sans-serif";
+  ctx.fillText("Planets surveyed: " + Game.surveyed + " / 7      Ore delivered: " + Game.oreDelivered + " / 100", VIEW_W / 2, 322);
+  ctx.fillText("Asteroids mined: " + Game.stats.mined + "      Drones destroyed: " + Game.stats.dronesDown +
+    "      Dockings: " + Game.stats.dockings, VIEW_W / 2, 346);
+  ctx.fillText("Time used: " + fmtTime(Game.elapsed) + "      Credits banked: " + fmtNum(Game.credits), VIEW_W / 2, 370);
+  ctx.fillStyle = "#7dff9e";
+  ctx.font = "bold 16px Verdana, sans-serif";
+  ctx.fillText("Click or press ENTER to fly again", VIEW_W / 2, 424);
+  ctx.textAlign = "left";
+}
+
+// ---------- Frame render ----------
+function render() {
+  drawBackground();
+  if (Game.mode === "playing" || Game.mode === "paused" || Game.mode === "help" ||
+      Game.mode === "won" || Game.mode === "lost") {
+    drawHUD();
+  }
+  if (Game.mode === "title") drawTitle();
+  else if (Game.mode === "help") drawHelp();
+  else if (Game.mode === "paused") drawPaused();
+  else if (Game.mode === "won") drawEnd(true);
+  else if (Game.mode === "lost") drawEnd(false);
+}
+
+// ---------- Main loop ----------
+let lastTime = 0;
+function loop(timestamp) {
+  const dt = Math.min(0.05, Math.max(0, (timestamp - lastTime) / 1000 || 0));
+  lastTime = timestamp;
+  if (Game.mode === "playing") update(dt);
+  else updateEffects(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+// ---------- Boot ----------
+buildWorld();
+addLog("Welcome, surveyor. The Veil Sector awaits your charts.");
+updateCamera();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
