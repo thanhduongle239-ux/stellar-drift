@@ -1,8 +1,8 @@
-# Starfall Frontier — Chart the Veil Sector
+[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/thanhduongle239-ux/stellar-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/thanhduongle239-ux/stellar-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-7c5cff)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
-[![space exploration game](https://img.shields.io/badge/game-space%20exploration-2dd4ff)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
-[![playable in browser](https://img.shields.io/badge/play-desktop%20Chrome-4de3c2)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+# Starfall Frontier — Chart the Veil Sector
 
 A complete space exploration game for the [make.fun bounty “Make the best space exploration game”](https://make.fun/bounty/best-space-exploration-game-20261204-1200) ($175, 50 paid places). You are the survey pilot of the **SS Meridian**, alone in the uncharted Veil Sector. Chart seven worlds, recover three ancient relics, and mind your fuel — every burn is a decision.
 
