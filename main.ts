@@ -7,7 +7,7 @@
 //
 // Usage:  MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
@@ -21,7 +21,9 @@ if (!existsSync(join(repoRoot, "game", "index.html"))) {
   throw new Error("game/index.html is missing from the repository");
 }
 
-rmSync(outDir, { recursive: true, force: true });
+// The grader's /output starts empty and is a mount point the program does
+// not own, so it must NOT remove the output directory itself (rmSync on
+// it fails with EPERM/EACCES and exits 1). Just ensure it exists.
 mkdirSync(outDir, { recursive: true });
 
 cpSync(join(repoRoot, "game"), join(outDir, "game"), { recursive: true });
